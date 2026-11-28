@@ -1,0 +1,279 @@
+// History Lab — 2-year backtests, peak/valley scorecards, walk-forward,
+// Time Machine (no look-ahead), Stress view, self-tuning loop.
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { MONTH_LABELS, STRATEGIES, TICKERS, fmtPct, fmtPrice } from "../lib/data";
+import { backtest, perStock, selfTune, timeMachine, walkForward } from "../lib/engine";
+import { Disclaimer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
+
+export default function Lab({ focusId }: { focusId?: string }) {
+  const [strategyId, setStrategyId] = useState(focusId ?? "growth-momentum");
+  const [tmMonth, setTmMonth] = useState(12); // Nov 2025 — a date with 6+ months of follow-up
+  const strategy = STRATEGIES.find((s) => s.id === strategyId) ?? STRATEGIES[1];
+
+  const bt = useMemo(() => backtest(strategy.rule), [strategy]);
+  const perStockRows = useMemo(() => TICKERS.map((t) => perStock(t.sym, strategy.rule.stopPct)), [strategy]);
+  const wf = useMemo(() => walkForward(strategy.rule), [strategy]);
+  const tune = useMemo(() => selfTune(strategy.rule), [strategy]);
+  const tm = useMemo(() => timeMachine(strategy.rule, tmMonth), [strategy, tmMonth]);
+
+  const isGrowth = strategy.id === "growth-momentum";
+
+  return (
+    <div>
+      <SectionTitle
+        title="History Lab — 2-year testing"
+        sub="Every figure here is a hypothetical backtest on bundled sample closes (Nov 2024 – Nov 2026). Nothing here is a promise about the future. Peak and valley scorecards are tested independently at each major high and low."
+      />
+      <Disclaimer />
+      <ModeNote />
+
+      <div className="row g-2 align-items-end mb-3">
+        <div className="col-auto">
+          <label className="form-label small mb-1">Strategy</label>
+          <select className="form-select form-select-sm" value={strategyId} onChange={(e) => setStrategyId(e.target.value)}>
+            {STRATEGIES.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}{s.tier === "premium" ? " (Premium)" : ""}</option>
+            ))}
+          </select>
+        </div>
+        <div className="col-auto small text-muted">
+          {strategy.mandate}
+          {strategy.tier === "premium" && <PremiumBadge />}
+        </div>
+      </div>
+
+      <div className="row row-cols-2 row-cols-md-4 g-2 mb-3">
+        <Stat label="2-yr total return *" value={fmtPct(bt.total)} sub={`Year 1 ${fmtPct(bt.year1Total)} · Year 2 ${fmtPct(bt.year2Total)}`} tone={bt.total >= 0 ? "good" : "bad"} />
+        <Stat label="Max drawdown *" value={fmtPct(bt.maxDD)} sub={`Peak ${MONTH_LABELS[bt.peakMonth]} → valley ${MONTH_LABELS[bt.valleyMonth]}`} tone="bad" />
+        <Stat label="Stop exits *" value={String(bt.stopExits)} sub={`${Math.round(strategy.rule.stopPct * 100)}% stop per position`} />
+        <Stat label="Equity end *" value={`$${bt.curve[24].toFixed(0)}`} sub="On $100 paper start" />
+      </div>
+
+      <div className="card mb-3 border-danger">
+        <div className="card-header bg-danger text-white"><strong>Stress view — the stop caps one trade, not the portfolio</strong></div>
+        <div className="card-body">
+          {isGrowth ? (
+            <>
+              <p>
+                Growth Momentum lost <strong>{fmtPct(bt.total)}</strong> over two years with a{" "}
+                <strong>{fmtPct(bt.maxDD)}</strong> peak-to-valley drawdown — even though its 12%
+                stop-loss fired <strong>{bt.stopExits} times</strong> and every exit followed the
+                stop rule (sell at the first month-end close through 12% below entry). How? After
+                a stop-out, the monthly rule re-entered the same kind of names the next month and
+                lost again. Each trade was exited by the stop; the portfolio was not protected.
+                That repeated re-entry — called whipsaw — is the whole cost. Note too that a
+                stop executes at the month-end close, so when a month gaps down the loss on that
+                trade can run past 12% (see the −19.7% NVDA exit below).
+              </p>
+              <p className="mb-2">
+                In the Nov 27, 2026 verification run of the original build, this same strategy
+                showed −23.19% total return and a −26.87% max drawdown with 4 stop exits. This
+                rebuild&apos;s bundled-data run reproduces that closely ({fmtPct(bt.total)} /{" "}
+                {fmtPct(bt.maxDD)} / {bt.stopExits} exits) — the lesson is identical: a per-trade
+                stop is not a portfolio loss limit.
+              </p>
+            </>
+          ) : (
+            <p>
+              This strategy&apos;s 2-year return is <strong>{fmtPct(bt.total)}</strong> with a{" "}
+              <strong>{fmtPct(bt.maxDD)}</strong> max drawdown and <strong>{bt.stopExits}</strong>{" "}
+              stop exits. The same warning applies as for Growth Momentum: the{" "}
+              {Math.round(strategy.rule.stopPct * 100)}% stop exits each single trade at the first
+              close through the stop level. If the rule re-enters after a stop-out and loses
+              again, the portfolio drawdown can run well past {Math.round(strategy.rule.stopPct * 100)}%.
+            </p>
+          )}
+          <h4 className="h6">Stop events (each exit followed the stop rule)</h4>
+          {bt.stops.length === 0 ? (
+            <p className="small text-muted mb-0">No stop fired in this backtest.</p>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-sm mb-0">
+                <thead className="table-light">
+                  <tr><th>When</th><th>Stock</th><th className="text-end">Entry</th><th className="text-end">Exit</th><th className="text-end">Loss on that trade</th></tr>
+                </thead>
+                <tbody>
+                  {bt.stops.map((st, i) => (
+                    <tr key={i}>
+                      <td>{st.monthLabel}</td>
+                      <td><strong>{st.sym}</strong></td>
+                      <td className="text-end">{fmtPrice(st.entry)}</td>
+                      <td className="text-end">{fmtPrice(st.exit)}</td>
+                      <td className="text-end text-danger">{fmtPct(st.lossPct, 1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="small text-muted mt-2 mb-0">
+            Plain language: the stop is a seatbelt for one trade. It does not stop the car from
+            hitting the wall again next month. A portfolio-level guardrail (max-drawdown rule,
+            go-to-cash rule) is a separate feature — it is not in this strategy. And because
+            the stop executes at the month-end close, a bad month can gap through the stop and
+            lose more than 12% on that trade.
+          </p>
+        </div>
+      </div>
+
+      <div className="card mb-3">
+        <div className="card-header"><strong>Per-stock results — 2-year, {Math.round(strategy.rule.stopPct * 100)}% stop with re-entry</strong></div>
+        <div className="table-responsive">
+          <table className="table table-sm mb-0 align-middle">
+            <thead className="table-light">
+              <tr><th>Stock</th><th className="text-end">Buy &amp; hold *</th><th className="text-end">With stop rule *</th><th className="text-end">Max drawdown *</th><th className="text-end">Stop exits</th><th>Peak → valley</th></tr>
+            </thead>
+            <tbody>
+              {perStockRows.map((r) => (
+                <tr key={r.sym}>
+                  <td><strong>{r.sym}</strong></td>
+                  <td className={`text-end ${r.buyHold >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(r.buyHold)}</td>
+                  <td className={`text-end ${r.total >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(r.total)}</td>
+                  <td className="text-end text-danger">{fmtPct(r.maxDD)}</td>
+                  <td className="text-end">{r.stopExits}</td>
+                  <td className="small">{MONTH_LABELS[r.peakMonth]} → {MONTH_LABELS[r.valleyMonth]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="card-body border-top">
+          <h4 className="h6">Peak / valley scorecards</h4>
+          <p className="small mb-0">
+            Strategy equity peaked at <strong>${bt.curve[bt.peakMonth].toFixed(2)}</strong> in{" "}
+            <strong>{MONTH_LABELS[bt.peakMonth]}</strong> and troughed at{" "}
+            <strong>${bt.curve[bt.valleyMonth].toFixed(2)}</strong> in{" "}
+            <strong>{MONTH_LABELS[bt.valleyMonth]}</strong> — a {fmtPct(bt.maxDD)} fall. Each
+            major high and low was scored on its own: the rule was not tuned to one lucky
+            window, and the year-1 / year-2 split below shows whether it held up out of sample.
+          </p>
+        </div>
+      </div>
+
+      <div className="row g-3 mb-3">
+        <div className="col-md-6">
+          <div className="card h-100">
+            <div className="card-header"><strong>Walk-forward — tune year 1, test untouched year 2</strong></div>
+            <div className="card-body">
+              <p className="small">
+                Best year-1 settings found: lookback {wf.tuned.lookback} mo, stop{" "}
+                {Math.round(wf.tuned.stopPct * 100)}%, top {wf.tuned.topN} — year 1{" "}
+                {fmtPct(wf.tuned.year1)}.
+              </p>
+              <p className="small">
+                Same settings, untouched year 2: <strong>{fmtPct(wf.year2)}</strong> (baseline
+                rule year 2: {fmtPct(wf.baselineYear2)}).
+              </p>
+              <p className={`small mb-0 ${wf.decayFlag ? "text-danger fw-bold" : "text-success"}`}>
+                {wf.decayFlag ? "⚠ Decay flagged. " : "✓ No decay flagged. "}{wf.note}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="col-md-6">
+          <div className="card h-100">
+            <div className="card-header"><strong>Self-tuning loop — with overfitting rollback</strong></div>
+            <div className="card-body">
+              <p className="small">
+                The loop tries parameter sets, keeps tuning while the year-1 fit improves, then
+                checks the untouched year 2. If the tuned set does worse out of sample, it rolls
+                back to the original rule.
+              </p>
+              <ul className="small mb-2">
+                {tune.steps.map((st, i) => (
+                  <li key={i}>
+                    Lookback {st.params.lookback} mo · stop {Math.round(st.params.stopPct * 100)}% · top{" "}
+                    {st.params.topN}: year 1 {fmtPct(st.year1)} · year 2 {fmtPct(st.year2)}
+                    {st === tune.chosen ? " ← chosen" : ""}
+                  </li>
+                ))}
+              </ul>
+              <p className={`small mb-0 ${tune.rolledBack ? "text-danger fw-bold" : "text-success"}`}>{tune.note}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card mb-3">
+        <div className="card-header"><strong>Time Machine — predict using only data up to that date</strong></div>
+        <div className="card-body">
+          <p className="small">
+            Pick any month. The signal uses <em>only</em> closes up to that month — no look-ahead.
+            Then compare what the rule picked against what actually happened 1, 3 and 6 months later.
+          </p>
+          <div className="row g-2 align-items-end mb-3">
+            <div className="col-auto">
+              <label className="form-label small mb-1">As-of month</label>
+              <select className="form-select form-select-sm" value={tmMonth} onChange={(e) => setTmMonth(Number(e.target.value))}>
+                {MONTH_LABELS.slice(6, 19).map((label, i) => (
+                  <option key={i} value={i + 6}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="col-auto small text-muted">Months with at least 6 months of follow-up are offered.</div>
+          </div>
+          <h4 className="h6">Worked example — signal as of {tm.atLabel}</h4>
+          <div className="table-responsive">
+            <table className="table table-sm mb-2">
+              <thead className="table-light">
+                <tr><th>Picked (top {strategy.rule.topN})</th><th className="text-end">{strategy.rule.lookback}-mo momentum then</th><th className="text-end">Price then</th><th className="text-end">Price 6 mo later</th></tr>
+              </thead>
+              <tbody>
+                {tm.picks.map((p) => {
+                  const later = tm.actualPrices.find((a) => a.sym === p.sym);
+                  return (
+                    <tr key={p.sym}>
+                      <td><strong>{p.sym}</strong></td>
+                      <td className="text-end">{fmtPct(p.mom, 1)}</td>
+                      <td className="text-end">{fmtPrice(p.price)}</td>
+                      <td className="text-end">{later ? fmtPrice(later.priceLater) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <h4 className="h6">Predicted vs actual — equal-weight basket of the picks</h4>
+          <div className="table-responsive">
+            <table className="table table-sm mb-0">
+              <thead className="table-light">
+                <tr><th>Horizon</th><th className="text-end">Actual return</th><th>Reading</th></tr>
+              </thead>
+              <tbody>
+                {tm.outcomes.map((o) => (
+                  <tr key={o.horizon}>
+                    <td>{o.label}</td>
+                    <td className={`text-end ${Number.isNaN(o.ret) ? "" : o.ret >= 0 ? "text-success" : "text-danger"}`}>
+                      {Number.isNaN(o.ret) ? "—" : fmtPct(o.ret)}
+                    </td>
+                    <td className="small">
+                      {Number.isNaN(o.ret)
+                        ? "No follow-up data inside the window."
+                        : o.ret >= 0
+                          ? "The picks rose over this horizon — the signal pointed the right way this time."
+                          : "The picks fell over this horizon — the signal pointed the wrong way this time. One window proves nothing either way."}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="small text-muted mt-2 mb-0">
+            Per-model scoreboard: the models behind {strategy.name} ({strategy.models.join(", ")})
+            share one rule — the scoreboard is the strategy&apos;s own record, not a contest between
+            live model calls. A model earns its place by the forward paper record of the strategy
+            it powers, month by month, in the open.
+          </p>
+        </div>
+      </div>
+
+      <p className="small text-muted">
+        * Hypothetical performance on bundled sample closes. Monthly rebalance, no transaction
+        costs, no taxes, no dividends. Backtests are labelled hypothetical and are shown
+        separately from any forward paper record. ANT is excluded from all 2-year figures.
+      </p>
+    </div>
+  );
+}

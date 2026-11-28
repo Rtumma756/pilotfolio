@@ -1,0 +1,22 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
+:root {
+  --bs-primary: #2563eb;
+}
+
+body {
+  background-color: #f8fafc;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.card {
+  border-color: #e2e8f0;
+}
+
+.table thead th {
+  font-size: 0.85rem;
+}
