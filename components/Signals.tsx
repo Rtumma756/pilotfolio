@@ -1,16 +1,19 @@
 // Today's signals — all six strategies on the latest refresh closes.
+// Basket preview lives in a modal with the total cost up front; every
+// action confirms with a toast.
 "use client";
 
 import React, { useMemo, useState } from "react";
 import { DATA_AS_OF, REFRESH_RUN, STRATEGIES, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
 import { todaysSignals, Signal } from "../lib/engine";
 import { usePaper } from "../lib/store";
-import { Disclaimer, ModeNote, PremiumBadge, SectionTitle } from "./ui";
+import { Disclaimer, Modal, ModeNote, PremiumBadge, SectionTitle, useToast } from "./ui";
 
 export default function Signals() {
   const { state, buy, buyBasket, toggleWatch } = usePaper();
-  const [msg, setMsg] = useState("");
+  const toast = useToast();
   const [basket, setBasket] = useState<Record<string, boolean>>({});
+  const [basketOpen, setBasketOpen] = useState(false);
   const [watchInput, setWatchInput] = useState("");
 
   const all = useMemo(() => STRATEGIES.map((s) => ({ s, signals: todaysSignals(s.id, s.rule) })), []);
@@ -23,11 +26,11 @@ export default function Signals() {
   };
 
   const basketItems = useMemo(() => {
-    const items: { sym: string; weight: number; price: number }[] = [];
+    const items: { sym: string; weight: number; price: number; strategyId: string }[] = [];
     for (const { signals } of all) {
       for (const sig of signals) {
         if (basket[`${sig.strategyId}:${sig.sym}`]) {
-          items.push({ sym: sig.sym, weight: sig.targetWeight, price: sig.price });
+          items.push({ sym: sig.sym, weight: sig.targetWeight, price: sig.price, strategyId: sig.strategyId });
         }
       }
     }
@@ -35,7 +38,6 @@ export default function Signals() {
   }, [basket, all]);
 
   const basketCost = useMemo(() => {
-    // Cost preview: one full target-weight position per selected signal, sized on $100k paper value.
     let total = 0;
     for (const it of basketItems) {
       const qty = Math.floor((100000 * it.weight) / it.price);
@@ -46,7 +48,19 @@ export default function Signals() {
 
   const buySignal = (sig: Signal) => {
     const qty = Math.max(1, Math.floor((100000 * sig.targetWeight) / sig.price));
-    setMsg(buy(sig.sym, qty, `Today's signal — ${STRATEGY_MAP_NAME(sig.strategyId)}`));
+    const msg = buy(sig.sym, qty, `Today's signal — ${STRATEGY_MAP_NAME(sig.strategyId)}`);
+    toast(msg, msg.startsWith("Bought") ? "success" : "danger");
+  };
+
+  const toggleBasket = (key: string, sym: string) => {
+    setBasket((b) => {
+      const next = { ...b, [key]: !b[key] };
+      return next;
+    });
+    toast(
+      basket[key] ? `${sym} removed from the basket.` : `${sym} added to the basket — review it below before buying.`,
+      "info"
+    );
   };
 
   return (
@@ -57,12 +71,6 @@ export default function Signals() {
       />
       <Disclaimer />
       <ModeNote />
-      {msg && (
-        <div className="alert alert-info py-2" role="alert">
-          {msg}
-          <button type="button" className="btn-close float-end" aria-label="Close" onClick={() => setMsg("")} />
-        </div>
-      )}
 
       {all.map(({ s, signals }) => (
         <div className="card mb-3" key={s.id}>
@@ -115,7 +123,7 @@ export default function Signals() {
                         {fmtPrice(sig.entry)} / <span className="text-danger">{fmtPrice(sig.stop)}</span> /{" "}
                         <span className="text-success">{fmtPrice(sig.target)}</span>
                       </td>
-                      <td className="text-nowrap">
+                      <td className="text-nowrap no-print">
                         <button className="btn btn-sm btn-primary me-1" onClick={() => buySignal(sig)}>
                           Paper buy
                         </button>
@@ -123,8 +131,9 @@ export default function Signals() {
                           type="checkbox"
                           className="form-check-input"
                           title="Add to basket"
+                          aria-label={`Add ${sig.sym} to basket`}
                           checked={!!basket[key]}
-                          onChange={(e) => setBasket((b) => ({ ...b, [key]: e.target.checked }))}
+                          onChange={() => toggleBasket(key, sig.sym)}
                         />{" "}
                         <span className="small">Basket</span>
                       </td>
@@ -137,41 +146,82 @@ export default function Signals() {
         </div>
       ))}
 
-      <div className="card mb-3">
-        <div className="card-body">
-          <h3 className="h6">Basket preview — total cost up front</h3>
-          {basketItems.length === 0 ? (
-            <p className="small text-muted mb-0">Tick “Basket” next to any signal above to add it here. The total cost is shown before you buy anything.</p>
-          ) : (
-            <>
-              <ul className="small mb-2">
-                {basketItems.map((it) => {
-                  const qty = Math.floor((100000 * it.weight) / it.price);
-                  return (
-                    <li key={it.sym}>
-                      {qty} × {it.sym} @ {fmtPrice(it.price)} = {fmtPrice(qty * it.price)}
-                    </li>
-                  );
-                })}
-              </ul>
-              <p>
-                <strong>Total cost: {fmtPrice(basketCost)}</strong>{" "}
-                <span className="text-muted small">(paper cash available: {fmtPrice(state.cash)})</span>
-              </p>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  const items = basketItems.map((it) => ({ sym: it.sym, weight: it.weight }));
-                  setMsg(buyBasket(items, "Basket buy from Today's signals"));
-                  setBasket({});
-                }}
-              >
-                Paper buy basket
-              </button>
-            </>
-          )}
+      {/* Sticky basket bar — total cost up front, opens the preview modal */}
+      {basketItems.length > 0 && (
+        <div className="pf-basket-bar no-print">
+          <div className="card shadow border-primary">
+            <div className="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+              <strong>
+                {basketItems.length} signal{basketItems.length > 1 ? "s" : ""} in basket — total cost {fmtPrice(basketCost)}
+              </strong>
+              <span className="small text-muted">Paper cash available: {fmtPrice(state.cash)}</span>
+              <span className="ms-auto d-flex gap-2">
+                <button className="btn btn-sm btn-outline-secondary" onClick={() => { setBasket({}); toast("Basket cleared.", "info"); }}>
+                  Clear
+                </button>
+                <button className="btn btn-sm btn-primary" onClick={() => setBasketOpen(true)}>
+                  Review basket
+                </button>
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Basket preview modal */}
+      <Modal
+        open={basketOpen}
+        onClose={() => setBasketOpen(false)}
+        title="Basket preview — total cost up front"
+        footer={
+          <>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setBasketOpen(false)}>Keep editing</button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={basketItems.length === 0 || basketCost > state.cash}
+              onClick={() => {
+                const items = basketItems.map((it) => ({ sym: it.sym, weight: it.weight }));
+                const msg = buyBasket(items, "Basket buy from Today's signals");
+                toast(msg, msg.startsWith("Basket bought") ? "success" : "danger");
+                setBasket({});
+                setBasketOpen(false);
+              }}
+            >
+              Paper buy basket — {fmtPrice(basketCost)}
+            </button>
+          </>
+        }
+      >
+        {basketItems.length === 0 ? (
+          <p className="small text-muted mb-0">Tick “Basket” next to any signal above to add it here. The total cost is shown before you buy anything.</p>
+        ) : (
+          <>
+            <ul className="small mb-2">
+              {basketItems.map((it) => {
+                const qty = Math.floor((100000 * it.weight) / it.price);
+                return (
+                  <li key={`${it.strategyId}:${it.sym}`}>
+                    {qty} × {it.sym} @ {fmtPrice(it.price)} = {fmtPrice(qty * it.price)}{" "}
+                    <span className="text-muted">({STRATEGY_MAP_NAME(it.strategyId)})</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="alert alert-light border mb-0">
+              <div className="d-flex justify-content-between"><span>Total cost</span><strong>{fmtPrice(basketCost)}</strong></div>
+              <div className="d-flex justify-content-between"><span>Paper cash available</span><strong>{fmtPrice(state.cash)}</strong></div>
+              <div className="d-flex justify-content-between"><span>Cash after this basket</span><strong className={state.cash - basketCost < 0 ? "text-danger" : ""}>{fmtPrice(state.cash - basketCost)}</strong></div>
+            </div>
+            {basketCost > state.cash && (
+              <div className="alert alert-danger py-2 mt-3 mb-0" role="alert">
+                This basket costs more than your paper cash. Remove a signal or buy fewer items.
+              </div>
+            )}
+            <p className="small text-muted mt-3 mb-0">Paper-only — this places no live order and touches no real money.</p>
+          </>
+        )}
+      </Modal>
 
       <div className="card mb-3">
         <div className="card-body">
@@ -183,7 +233,7 @@ export default function Signals() {
             {state.watchlist.map((sym) => (
               <span key={sym} className="badge bg-light text-dark border me-1 mb-1">
                 {sym}{" "}
-                <button type="button" className="btn-close btn-close-sm" aria-label={`Remove ${sym}`} onClick={() => toggleWatch(sym)} />
+                <button type="button" className="btn-close btn-close-sm" aria-label={`Remove ${sym}`} onClick={() => { toggleWatch(sym); toast(`${sym} removed from your watchlist.`, "info"); }} />
               </span>
             ))}
             {state.watchlist.length === 0 && <span className="small text-muted">Watchlist is empty.</span>}
@@ -197,6 +247,7 @@ export default function Signals() {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && TICKER_MAP[watchInput]) {
                   toggleWatch(watchInput);
+                  toast(`${watchInput} added to your watchlist.`, "success");
                   setWatchInput("");
                 }
               }}
@@ -206,6 +257,7 @@ export default function Signals() {
               disabled={!TICKER_MAP[watchInput]}
               onClick={() => {
                 toggleWatch(watchInput);
+                toast(`${watchInput} added to your watchlist.`, "success");
                 setWatchInput("");
               }}
             >

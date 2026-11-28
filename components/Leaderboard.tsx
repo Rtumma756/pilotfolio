@@ -1,20 +1,63 @@
 // Leaderboard — six strategies, live paper record + hypothetical backtests.
+// Sortable columns; strategy detail opens in a slide-in drawer.
 "use client";
 
-import React, { useMemo } from "react";
-import { STRATEGIES } from "../lib/data";
-import { backtest } from "../lib/engine";
-import { Disclaimer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
-import { fmtPct } from "../lib/data";
+import React, { useMemo, useState } from "react";
+import { STRATEGIES, Strategy, fmtPct } from "../lib/data";
+import { BacktestResult, backtest } from "../lib/engine";
+import { Disclaimer, Drawer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
+import { EquityChart } from "./charts";
+import { MONTH_LABELS } from "../lib/data";
 
-export default function Leaderboard({ onOpen }: { onOpen: (view: string) => void }) {
+type SortKey = "return" | "dd" | "stops" | "tier" | "name";
+
+export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: string) => void; onSignals: () => void }) {
+  const [sortKey, setSortKey] = useState<SortKey>("return");
+  const [sortDir, setSortDir] = useState<1 | -1>(-1);
+  const [detail, setDetail] = useState<{ s: Strategy; bt: BacktestResult } | null>(null);
+
   const rows = useMemo(
     () =>
       STRATEGIES.map((s) => {
         const bt = backtest(s.rule);
         return { s, bt };
-      }).sort((a, b) => b.bt.total - a.bt.total),
+      }),
     []
+  );
+
+  const sorted = useMemo(() => {
+    const val = (r: { s: Strategy; bt: BacktestResult }): number | string => {
+      switch (sortKey) {
+        case "return": return r.bt.total;
+        case "dd": return r.bt.maxDD;
+        case "stops": return r.bt.stopExits;
+        case "tier": return r.s.tier;
+        case "name": return r.s.name;
+      }
+    };
+    return [...rows].sort((a, b) => {
+      const va = val(a);
+      const vb = val(b);
+      const cmp = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb));
+      return cmp * sortDir;
+    });
+  }, [rows, sortKey, sortDir]);
+
+  const toggleSort = (key: SortKey) => {
+    if (key === sortKey) {
+      setSortDir((d) => (d === -1 ? 1 : -1));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "name" || key === "tier" ? 1 : -1);
+    }
+  };
+
+  const SortTh = ({ k, label, className }: { k: SortKey; label: string; className?: string }) => (
+    <th className={`sortable ${className ?? ""}`} aria-sort={sortKey === k ? (sortDir === -1 ? "descending" : "ascending") : "none"}>
+      <button type="button" onClick={() => toggleSort(k)}>
+        {label} {sortKey === k ? (sortDir === -1 ? "▼" : "▲") : ""}
+      </button>
+    </th>
   );
 
   return (
@@ -36,21 +79,23 @@ export default function Leaderboard({ onOpen }: { onOpen: (view: string) => void
           <thead className="table-light">
             <tr>
               <th>#</th>
-              <th>Strategy</th>
-              <th>Tier</th>
+              <SortTh k="name" label="Strategy" />
+              <SortTh k="tier" label="Tier" />
               <th>Models</th>
-              <th className="text-end">2-yr return *</th>
-              <th className="text-end">Max drawdown *</th>
-              <th className="text-end">Stop exits *</th>
+              <SortTh k="return" label="2-yr return *" className="text-end" />
+              <SortTh k="dd" label="Max drawdown *" className="text-end" />
+              <SortTh k="stops" label="Stop exits *" className="text-end" />
               <th></th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ s, bt }, i) => (
+            {sorted.map(({ s, bt }, i) => (
               <tr key={s.id}>
                 <td>{i + 1}</td>
                 <td>
-                  <strong>{s.name}</strong>
+                  <button type="button" className="btn btn-link p-0 text-start fw-bold" onClick={() => setDetail({ s, bt })}>
+                    {s.name}
+                  </button>
                   <div className="small text-muted">{s.tagline}</div>
                   <div className="small text-muted">{s.mandate}</div>
                 </td>
@@ -62,8 +107,11 @@ export default function Leaderboard({ onOpen }: { onOpen: (view: string) => void
                 <td className={`text-end fw-bold ${bt.total >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(bt.total)}</td>
                 <td className="text-end text-danger">{fmtPct(bt.maxDD)}</td>
                 <td className="text-end">{bt.stopExits}</td>
-                <td>
-                  <button className="btn btn-sm btn-outline-primary" onClick={() => onOpen(`lab-${s.id}`)}>
+                <td className="text-nowrap">
+                  <button className="btn btn-sm btn-outline-primary me-1" onClick={() => setDetail({ s, bt })}>
+                    Details
+                  </button>
+                  <button className="btn btn-sm btn-outline-secondary" onClick={() => onOpen(`lab-${s.id}`)}>
                     History Lab
                   </button>
                 </td>
@@ -77,7 +125,63 @@ export default function Leaderboard({ onOpen }: { onOpen: (view: string) => void
         Tactical Rotation) stop per position, no transaction costs. Year 1 and year 2 are
         shown separately in the History Lab. ANT (Anthropic, IPO Nov 19, 2026) is excluded
         from every 2-year figure — there is not enough history — and is shown separately.
+        Click a column heading to sort; click a strategy name for its detail panel.
       </p>
+
+      <Drawer open={detail !== null} onClose={() => setDetail(null)} title={detail ? detail.s.name : ""}>
+        {detail && (
+          <div>
+            <p className="text-muted mb-2">{detail.s.tagline}</p>
+            <p className="mb-2">
+              {detail.s.tier === "free" ? <span className="badge bg-success me-2">Free</span> : <span className="badge bg-warning text-dark me-2">Premium</span>}
+              {detail.s.tier === "premium" && <span className="small text-muted">Free today — premium switch later</span>}
+            </p>
+            <p className="small">{detail.s.mandate}</p>
+            <p className="small text-muted">{detail.s.modelNote}</p>
+            <h3 className="h6 mt-3">Models behind it</h3>
+            <ul className="small mb-3">
+              {detail.s.models.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+            <h3 className="h6">Rule</h3>
+            <p className="small">
+              Top {detail.s.rule.topN} by {detail.s.rule.lookback}-month momentum, equal weight,{" "}
+              {detail.s.rebalance.toLowerCase()} rebalance. {Math.round(detail.s.rule.stopPct * 100)}% stop per position.
+              Universe: {detail.s.rule.universe.join(", ")}.
+            </p>
+            <h3 className="h6">2-year hypothetical backtest</h3>
+            <div className="row row-cols-2 g-2 mb-2">
+              <Stat label="Total return" value={fmtPct(detail.bt.total)} tone={detail.bt.total >= 0 ? "good" : "bad"} sub={`Year 1 ${fmtPct(detail.bt.year1Total)} · Year 2 ${fmtPct(detail.bt.year2Total)}`} />
+              <Stat label="Max drawdown" value={fmtPct(detail.bt.maxDD)} tone="bad" sub={`Peak ${MONTH_LABELS[detail.bt.peakMonth]} → valley ${MONTH_LABELS[detail.bt.valleyMonth]}`} />
+              <Stat label="Stop exits" value={String(detail.bt.stopExits)} sub={`${Math.round(detail.s.rule.stopPct * 100)}% stop per position`} />
+              <Stat label="Equity end" value={`$${detail.bt.curve[24].toFixed(0)}`} sub="On $100 paper start" />
+            </div>
+            <h3 className="h6">Equity curve — $100 paper start</h3>
+            <EquityChart
+              values={detail.bt.curve}
+              labels={MONTH_LABELS}
+              peakIdx={detail.bt.peakMonth}
+              valleyIdx={detail.bt.valleyMonth}
+              height={170}
+              ariaLabel={`Equity curve for ${detail.s.name}`}
+            />
+            <p className="small text-muted mt-2">
+              Hypothetical backtest on bundled sample closes. Monthly rebalance, no transaction
+              costs, no taxes, no dividends.
+            </p>
+            <div className="d-flex gap-2 mt-3 no-print">
+              <button className="btn btn-primary btn-sm" onClick={() => { const id = detail.s.id; setDetail(null); onOpen(`lab-${id}`); }}>
+                Open in History Lab
+              </button>
+              <button className="btn btn-outline-primary btn-sm" onClick={() => { setDetail(null); onSignals(); }}>
+                See today&apos;s signals
+              </button>
+            </div>
+          </div>
+        )}
+      </Drawer>
+
       <div className="card mb-3">
         <div className="card-body">
           <h3 className="h6">ANT — shown separately, never stretched</h3>

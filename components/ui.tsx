@@ -1,7 +1,8 @@
-// Shared UI pieces: disclaimer, stats, mode toggle.
+// Shared UI pieces: disclaimer, stats, mode toggle, toasts, modal, drawer,
+// theme toggle. Presentation only — no figures or engine logic live here.
 "use client";
 
-import React from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePaper } from "../lib/store";
 
 export function Disclaimer({ compact = false }: { compact?: boolean }) {
@@ -74,4 +75,158 @@ export function SectionTitle({ title, sub }: { title: string; sub?: string }) {
 
 export function PremiumBadge() {
   return <span className="badge bg-warning text-dark ms-2">Premium — free today</span>;
+}
+
+// --- Toasts -----------------------------------------------------------------
+type ToastKind = "success" | "info" | "danger";
+interface ToastItem {
+  id: number;
+  msg: string;
+  kind: ToastKind;
+}
+
+const ToastCtx = createContext<(msg: string, kind?: ToastKind) => void>(() => {});
+export const useToast = () => useContext(ToastCtx);
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const push = useCallback((msg: string, kind: ToastKind = "success") => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t, { id, msg, kind }]);
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
+  }, []);
+  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="toast-container position-fixed bottom-0 end-0 p-3 no-print" style={{ zIndex: 1090 }} aria-live="polite">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`toast show align-items-center border-0 text-bg-${t.kind === "success" ? "success" : t.kind === "danger" ? "danger" : "primary"}`}
+            role="status"
+          >
+            <div className="d-flex">
+              <div className="toast-body">{t.msg}</div>
+              <button type="button" className="btn-close btn-close-white me-2 m-auto" aria-label="Close notification" onClick={() => dismiss(t.id)} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+
+// --- Modal ------------------------------------------------------------------
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  wide = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  wide?: boolean;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="pf-modal-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div
+        className="modal-content pf-modal-card"
+        style={{ maxWidth: wide ? 720 : 540 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-header">
+          <h2 className="modal-title h5 mb-0">{title}</h2>
+          <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// --- Drawer (slide-in detail panel) -----------------------------------------
+export function Drawer({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="pf-drawer-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="pf-drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+          <h2 className="h5 mb-0">{title}</h2>
+          <button type="button" className="btn-close" aria-label="Close panel" onClick={onClose} />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// --- Theme toggle (dark mode) -----------------------------------------------
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  useEffect(() => {
+    const saved = window.localStorage.getItem("pilotfolio-theme");
+    const initial =
+      saved === "dark" || saved === "light"
+        ? saved
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+    setTheme(initial);
+    document.documentElement.setAttribute("data-bs-theme", initial);
+  }, []);
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.setAttribute("data-bs-theme", next);
+    window.localStorage.setItem("pilotfolio-theme", next);
+  };
+  return (
+    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={toggle} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+      {theme === "dark" ? "☀ Light" : "☾ Dark"}
+    </button>
+  );
 }

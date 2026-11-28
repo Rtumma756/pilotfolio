@@ -1,24 +1,48 @@
 // History Lab — 2-year backtests, peak/valley scorecards, walk-forward,
 // Time Machine (no look-ahead), Stress view, self-tuning loop.
+// Charts are live SVG over the same engine numbers; no figure is changed.
 "use client";
 
 import React, { useMemo, useState } from "react";
 import { MONTH_LABELS, STRATEGIES, TICKERS, fmtPct, fmtPrice } from "../lib/data";
 import { backtest, perStock, selfTune, timeMachine, walkForward } from "../lib/engine";
 import { Disclaimer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
+import { DualBars, EquityChart, ProgressBar, ReturnBars } from "./charts";
 
 export default function Lab({ focusId }: { focusId?: string }) {
   const [strategyId, setStrategyId] = useState(focusId ?? "growth-momentum");
   const [tmMonth, setTmMonth] = useState(12); // Nov 2025 — a date with 6+ months of follow-up
+  const [runId, setRunId] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState(0);
   const strategy = STRATEGIES.find((s) => s.id === strategyId) ?? STRATEGIES[1];
 
-  const bt = useMemo(() => backtest(strategy.rule), [strategy]);
-  const perStockRows = useMemo(() => TICKERS.map((t) => perStock(t.sym, strategy.rule.stopPct)), [strategy]);
-  const wf = useMemo(() => walkForward(strategy.rule), [strategy]);
-  const tune = useMemo(() => selfTune(strategy.rule), [strategy]);
-  const tm = useMemo(() => timeMachine(strategy.rule, tmMonth), [strategy, tmMonth]);
+  const bt = useMemo(() => backtest(strategy.rule), [strategy, runId]);
+  const perStockRows = useMemo(() => TICKERS.map((t) => perStock(t.sym, strategy.rule.stopPct)), [strategy, runId]);
+  const wf = useMemo(() => walkForward(strategy.rule), [strategy, runId]);
+  const tune = useMemo(() => selfTune(strategy.rule), [strategy, runId]);
+  const tm = useMemo(() => timeMachine(strategy.rule, tmMonth), [strategy, tmMonth, runId]);
 
   const isGrowth = strategy.id === "growth-momentum";
+
+  const rerun = () => {
+    if (running) return;
+    setRunning(true);
+    setProgress(0);
+    const t0 = Date.now();
+    const iv = window.setInterval(() => {
+      const p = Math.min(100, ((Date.now() - t0) / 800) * 100);
+      setProgress(p);
+      if (p >= 100) {
+        window.clearInterval(iv);
+        setRunning(false);
+        setRunId((id) => id + 1);
+      }
+    }, 80);
+  };
+
+  const runStage =
+    progress < 35 ? "Loading bundled closes…" : progress < 70 ? "Replaying 24 months…" : progress < 100 ? "Scoring peaks & valleys…" : "Done";
 
   return (
     <div>
@@ -42,13 +66,45 @@ export default function Lab({ focusId }: { focusId?: string }) {
           {strategy.mandate}
           {strategy.tier === "premium" && <PremiumBadge />}
         </div>
+        <div className="col-auto ms-auto no-print">
+          <button className="btn btn-sm btn-outline-primary" onClick={rerun} disabled={running}>
+            {running ? "Re-running…" : "Re-run analysis"}
+          </button>
+        </div>
       </div>
+
+      {running && (
+        <div className="card mb-3">
+          <div className="card-body py-2">
+            <ProgressBar value={progress} label={runStage} striped />
+          </div>
+        </div>
+      )}
 
       <div className="row row-cols-2 row-cols-md-4 g-2 mb-3">
         <Stat label="2-yr total return *" value={fmtPct(bt.total)} sub={`Year 1 ${fmtPct(bt.year1Total)} · Year 2 ${fmtPct(bt.year2Total)}`} tone={bt.total >= 0 ? "good" : "bad"} />
         <Stat label="Max drawdown *" value={fmtPct(bt.maxDD)} sub={`Peak ${MONTH_LABELS[bt.peakMonth]} → valley ${MONTH_LABELS[bt.valleyMonth]}`} tone="bad" />
         <Stat label="Stop exits *" value={String(bt.stopExits)} sub={`${Math.round(strategy.rule.stopPct * 100)}% stop per position`} />
         <Stat label="Equity end *" value={`$${bt.curve[24].toFixed(0)}`} sub="On $100 paper start" />
+      </div>
+
+      <div className="card mb-3">
+        <div className="card-header"><strong>Equity curve — $100 paper start, peak &amp; valley marked</strong></div>
+        <div className="card-body">
+          <EquityChart
+            values={bt.curve}
+            labels={MONTH_LABELS}
+            peakIdx={bt.peakMonth}
+            valleyIdx={bt.valleyMonth}
+            height={210}
+            ariaLabel={`Equity curve for ${strategy.name}`}
+          />
+          <p className="small text-muted mb-0">
+            The green dot is the peak (${bt.curve[bt.peakMonth].toFixed(2)} in {MONTH_LABELS[bt.peakMonth]});
+            the red dot is the valley (${bt.curve[bt.valleyMonth].toFixed(2)} in {MONTH_LABELS[bt.valleyMonth]}).
+            The distance between them is the {fmtPct(bt.maxDD)} max drawdown.
+          </p>
+        </div>
       </div>
 
       <div className="card mb-3 border-danger">
@@ -162,11 +218,16 @@ export default function Lab({ focusId }: { focusId?: string }) {
                 {Math.round(wf.tuned.stopPct * 100)}%, top {wf.tuned.topN} — year 1{" "}
                 {fmtPct(wf.tuned.year1)}.
               </p>
-              <p className="small">
-                Same settings, untouched year 2: <strong>{fmtPct(wf.year2)}</strong> (baseline
-                rule year 2: {fmtPct(wf.baselineYear2)}).
-              </p>
-              <p className={`small mb-0 ${wf.decayFlag ? "text-danger fw-bold" : "text-success"}`}>
+              <ReturnBars
+                items={[
+                  { label: "Year 1 (tuned)", value: wf.tuned.year1 },
+                  { label: "Year 2 (same settings)", value: wf.year2 },
+                  { label: "Year 2 (baseline rule)", value: wf.baselineYear2 },
+                ]}
+                height={160}
+                ariaLabel="Walk-forward year 1 versus year 2 returns"
+              />
+              <p className={`small mb-0 mt-2 ${wf.decayFlag ? "text-danger fw-bold" : "text-success"}`}>
                 {wf.decayFlag ? "⚠ Decay flagged. " : "✓ No decay flagged. "}{wf.note}
               </p>
             </div>
@@ -181,16 +242,17 @@ export default function Lab({ focusId }: { focusId?: string }) {
                 checks the untouched year 2. If the tuned set does worse out of sample, it rolls
                 back to the original rule.
               </p>
-              <ul className="small mb-2">
-                {tune.steps.map((st, i) => (
-                  <li key={i}>
-                    Lookback {st.params.lookback} mo · stop {Math.round(st.params.stopPct * 100)}% · top{" "}
-                    {st.params.topN}: year 1 {fmtPct(st.year1)} · year 2 {fmtPct(st.year2)}
-                    {st === tune.chosen ? " ← chosen" : ""}
-                  </li>
-                ))}
-              </ul>
-              <p className={`small mb-0 ${tune.rolledBack ? "text-danger fw-bold" : "text-success"}`}>{tune.note}</p>
+              <DualBars
+                rows={tune.steps.map((st) => ({
+                  label: `Lookback ${st.params.lookback} mo · stop ${Math.round(st.params.stopPct * 100)}% · top ${st.params.topN}`,
+                  a: st.year1,
+                  b: st.year2,
+                  aName: "Year 1",
+                  bName: "Year 2",
+                  highlight: st === tune.chosen,
+                }))}
+              />
+              <p className={`small mb-0 mt-2 ${tune.rolledBack ? "text-danger fw-bold" : "text-success"}`}>{tune.note}</p>
             </div>
           </div>
         </div>
@@ -236,7 +298,14 @@ export default function Lab({ focusId }: { focusId?: string }) {
             </table>
           </div>
           <h4 className="h6">Predicted vs actual — equal-weight basket of the picks</h4>
-          <div className="table-responsive">
+          <ReturnBars
+            items={tm.outcomes
+              .filter((o) => !Number.isNaN(o.ret))
+              .map((o) => ({ label: o.label, value: o.ret }))}
+            height={160}
+            ariaLabel="Actual returns of the Time Machine picks over 1, 3 and 6 months"
+          />
+          <div className="table-responsive mt-2">
             <table className="table table-sm mb-0">
               <thead className="table-light">
                 <tr><th>Horizon</th><th className="text-end">Actual return</th><th>Reading</th></tr>

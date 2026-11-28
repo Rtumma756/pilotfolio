@@ -1,20 +1,29 @@
 // No-code rule builder — build a rule from plain choices, run it, see the result.
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { TICKERS, fmtPct } from "../lib/data";
+import React, { useEffect, useMemo, useState } from "react";
+import { MONTH_LABELS, TICKERS, fmtPct } from "../lib/data";
 import { backtest } from "../lib/engine";
 import { Disclaimer, SectionTitle, Stat } from "./ui";
+import { EquityChart, ProgressBar } from "./charts";
 
 export default function Builder() {
   const [universe, setUniverse] = useState<string[]>(TICKERS.map((t) => t.sym));
   const [topN, setTopN] = useState(3);
   const [lookback, setLookback] = useState(6);
   const [stopPct, setStopPct] = useState(12);
+  const [computing, setComputing] = useState(false);
 
   const result = useMemo(() => {
     if (universe.length === 0) return null;
     return backtest({ universe, topN: Math.min(topN, universe.length), lookback, stopPct: stopPct / 100 });
+  }, [universe, topN, lookback, stopPct]);
+
+  // Progress indicator while the rule re-runs after each change.
+  useEffect(() => {
+    setComputing(true);
+    const t = window.setTimeout(() => setComputing(false), 350);
+    return () => window.clearTimeout(t);
   }, [universe, topN, lookback, stopPct]);
 
   const toggleSym = (sym: string) => {
@@ -84,6 +93,26 @@ export default function Builder() {
                 <Stat label="Max drawdown *" value={fmtPct(result.maxDD)} tone="bad" sub="Peak-to-valley" />
                 <Stat label="Stop exits *" value={String(result.stopExits)} sub={`${stopPct}% stop per position`} />
                 <Stat label="Equity end *" value={`$${result.curve[24].toFixed(0)}`} sub="On $100 paper start" />
+              </div>
+              {computing && (
+                <div className="card mb-3">
+                  <div className="card-body py-2">
+                    <ProgressBar value={65} label="Recomputing your rule…" striped />
+                  </div>
+                </div>
+              )}
+              <div className="card mb-3">
+                <div className="card-body">
+                  <h3 className="h6">Your rule&apos;s equity curve — $100 paper start</h3>
+                  <EquityChart
+                    values={result.curve}
+                    labels={MONTH_LABELS}
+                    peakIdx={result.peakMonth}
+                    valleyIdx={result.valleyMonth}
+                    height={170}
+                    ariaLabel="Equity curve for the custom rule"
+                  />
+                </div>
               </div>
               <div className="card mb-3">
                 <div className="card-body">
