@@ -9,22 +9,70 @@
   --app-bg: #0b1220;
 }
 
-/* --- Subtle page background: one realistic photo, background layer only ---
+/* --- Photographic page background: one realistic photo, background layer only ---
    Over-the-shoulder photo of a person reviewing portfolio growth charts.
-   A photographic background needs a STRONG scrim, so a heavy app-bg wash
-   (0.85) sits over it and all text stays fully readable. Cards, topbar and
-   sidebar keep their own surfaces — nothing moves, no spacing changes.
+   The wash over the photo is LIGHT (0.45) so the photo — and the monitor's
+   rising charts — stay clearly visible instead of reading as a watermark.
+   Text never sits on the bare photo: the hero, each section title, the
+   footer and the mobile section pills carry their own soft local halo (an
+   app-bg gradient fading to transparent), so dark text stays fully readable
+   without washing out the whole picture. Cards, topbar and sidebar keep
+   their own surfaces — nothing moves, no spacing changes.
    Dark mode: image off, solid dark bg. */
 body {
   background-color: var(--app-bg);
   background-image:
-    linear-gradient(rgba(248, 250, 252, 0.85), rgba(248, 250, 252, 0.85)),
+    linear-gradient(rgba(248, 250, 252, 0.45), rgba(248, 250, 252, 0.45)),
     url("/growth-bg.jpg");
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
   background-repeat: no-repeat;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Local scrims for the text that sits directly on the photo. Each fades to
+   transparent at its edges, so the photo stays visible around the text. */
+main > div > .text-center.py-4.py-lg-5 {
+  background: radial-gradient(ellipse 70% 95% at 50% 50%,
+    rgba(248, 250, 252, 0.92) 0%,
+    rgba(248, 250, 252, 0.78) 55%,
+    rgba(248, 250, 252, 0) 100%);
+}
+
+main div:has(> h2.h4) {
+  background: linear-gradient(90deg,
+    rgba(248, 250, 252, 0.92) 0%,
+    rgba(248, 250, 252, 0.88) 55%,
+    rgba(248, 250, 252, 0.74) 80%,
+    rgba(248, 250, 252, 0.62) 100%);
+}
+
+/* Stray text blocks that sit directly on the photo outside any card: the
+   section footnotes, the Learn "Broker-fit guide" heading + paragraph, and
+   the Personal/Shared mode note. Same soft wash as the section titles. */
+main > div > p,
+main > div > h2.h5 {
+  background: linear-gradient(90deg,
+    rgba(248, 250, 252, 0.92) 0%,
+    rgba(248, 250, 252, 0.88) 55%,
+    rgba(248, 250, 252, 0.74) 80%,
+    rgba(248, 250, 252, 0.62) 100%);
+}
+
+footer {
+  background: linear-gradient(90deg,
+    rgba(248, 250, 252, 0.92) 0%,
+    rgba(248, 250, 252, 0.90) 65%,
+    rgba(248, 250, 252, 0.55) 88%,
+    rgba(248, 250, 252, 0) 100%);
+}
+
+/* Mobile section pills sit directly on the photo: a solid wash behind the
+   row. The unselected pills are #6c757d, which needs a true white backing
+   to clear 4.5:1, so this one is opaque rather than a fade. */
+.app-main div[role="navigation"] {
+  background: #fff;
 }
 
 [data-bs-theme="dark"] body {
