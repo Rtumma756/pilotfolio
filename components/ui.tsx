@@ -24,9 +24,15 @@ export function Disclaimer({ compact = false }: { compact?: boolean }) {
 }
 
 // --- Step carousel ----------------------------------------------------------
-// One thing at a time: Previous/Next buttons, clickable dots, touch swipe
-// on mobile, arrow keys on desktop. Same pattern as the Exam Prep
-// dashboard area carousel (Rtumma756/cfa-level-i-prep, commit c2b3db4).
+// One thing at a time: Previous/Next buttons, clickable dots, arrow keys on
+// desktop, and pointer drag — mouse, touch and pen alike — on every device.
+// Pointer events are the single drag path: the old touch-only handlers left
+// mouse/trackpad drags selecting the card text instead of advancing a step.
+// A drag starts only from non-interactive content, so Prev/Next buttons,
+// dots and links keep their normal click behaviour. While a horizontal drag
+// is in progress, text selection is suppressed (preventDefault on
+// pointerdown + user-select none on the container). Vertical drags are left
+// alone so the page still scrolls on touch (`touch-action: pan-y` in CSS).
 // `index` is controlled by the parent; only the active slide renders.
 export function Carousel({
   index,
@@ -41,19 +47,65 @@ export function Carousel({
   label: string;
   children: React.ReactNode;
 }) {
-  const touchXRef = React.useRef<number | null>(null);
+  const dragRef = React.useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    dx: number;
+    horizontal: boolean | null;
+  } | null>(null);
+  const [dragging, setDragging] = React.useState(false);
   const next = () => onChange(Math.min(index + 1, count - 1));
   const prev = () => onChange(Math.max(index - 1, 0));
-  const onTouchStart = (e: React.TouchEvent) => {
-    touchXRef.current = e.touches[0].clientX;
+  const onPointerDown = (e: React.PointerEvent) => {
+    // Right-click (or any non-primary mouse button) is not a drag.
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Never hijack a drag that starts on a control — buttons, dots and
+    // links must still receive their click.
+    if ((e.target as HTMLElement).closest("button, a, input, select, textarea, summary")) return;
+    dragRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, dx: 0, horizontal: null };
+    // Mouse/pen drags select text by default — stop that at the source.
+    // Touch is left alone: a swipe never selects, and cancelling a touch
+    // pointerdown would also block the page scroll that starts here.
+    if (e.pointerType !== "touch") e.preventDefault();
   };
-  const onTouchEnd = (e: React.TouchEvent) => {
-    if (touchXRef.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchXRef.current;
-    touchXRef.current = null;
-    if (Math.abs(dx) < 50) return;
-    if (dx < 0) next();
-    else prev();
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (d.horizontal === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      d.horizontal = Math.abs(dx) > Math.abs(dy);
+      if (d.horizontal) {
+        // Only capture once we know it is a horizontal drag — a vertical
+        // touch drag must stay free to scroll the page (pointercancel
+        // then resets us). Capturing keeps tracking the drag even if the
+        // pointer leaves the card mid-flick.
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Capture is best-effort; moves still arrive while over us.
+        }
+      }
+    }
+    if (d.horizontal) {
+      d.dx = dx;
+      setDragging(true);
+    }
+  };
+  const endDrag = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (d.horizontal && Math.abs(d.dx) >= 50) {
+      if (d.dx < 0) next();
+      else prev();
+    }
+  };
+  const onPointerCancel = () => {
+    dragRef.current = null;
+    setDragging(false);
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowRight") {
@@ -66,13 +118,16 @@ export function Carousel({
   };
   return (
     <div
-      className="pf-carousel"
+      className={`pf-carousel${dragging ? " pf-carousel-dragging" : ""}`}
       role="region"
       aria-roledescription="carousel"
       aria-label={label}
       tabIndex={0}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={onPointerCancel}
+      onDragStart={(e) => e.preventDefault()}
       onKeyDown={onKeyDown}
     >
       {children}

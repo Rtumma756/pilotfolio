@@ -170,6 +170,22 @@ th.sortable > button:hover {
 }
 
 /* --- Step carousel: one thing at a time ------------------------------------ */
+.pf-carousel {
+  /* Let vertical touch scrolls pass through to the page; horizontal drags
+     are handled by the carousel's pointer handlers, not the browser. */
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* While a drag is in progress, nothing inside may be text-selected. */
+.pf-carousel-dragging,
+.pf-carousel-dragging * {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+
 .pf-carousel:focus-visible {
   outline: 2px solid var(--bs-primary);
   outline-offset: 2px;
