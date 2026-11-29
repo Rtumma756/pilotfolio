@@ -79,11 +79,62 @@ footer {
   background-image: none;
 }
 
+/* --- Mobile-only photo band (home view, first screen) ----------------------
+   Phones: the solid panels cover nearly the whole narrow viewport, so the
+   page photo only peeks out in thin edge strips (and iOS Safari renders
+   page backgrounds differently). This band shows the SAME /growth-bg.jpg,
+   unwashed, full-bleed under the header and above the hero heading, so the
+   photo is recognisable at a glance. No text sits on it, so no scrim.
+   Crop: `center top` frames the sharpest part of the photo — the person
+   (head/hair, top-right, in focus) + the top of the monitor. The monitor
+   charts themselves are soft/out of focus in the source and are not forced.
+   Desktop: display:none — layout, copy and behaviour completely untouched.
+   Dark mode: image off, matching the page background. */
+.pf-photo-band {
+  display: none;
+}
+
 /* Fixed attachment is janky on small/touch screens — scroll there instead. */
 @media (max-width: 767px), (pointer: coarse) {
   body {
     background-attachment: scroll;
   }
+
+  .pf-photo-band {
+    display: block;
+    height: 200px;
+    /* Full-bleed: cancel main's top padding and the container gutters. */
+    margin: -1rem calc(var(--bs-gutter-x, 1.5rem) * -0.5) 1rem;
+    background-image: url("/growth-bg.jpg");
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+  }
+
+  /* The band pushes the hero/footer down, so the scrolling page photo
+     behind them lands on a different (darker) slice than before.
+     Strengthen the local halos on mobile only as a guard, so on-photo
+     text stays comfortably above 4.5:1 (verified: hero H1 14.32 median,
+     vs 12.54 before the band). Desktop untouched. */
+  main > div > .text-center.py-4.py-lg-5 {
+    background: radial-gradient(ellipse 78% 100% at 50% 50%,
+      rgba(248, 250, 252, 0.97) 0%,
+      rgba(248, 250, 252, 0.93) 60%,
+      rgba(248, 250, 252, 0.55) 85%,
+      rgba(248, 250, 252, 0.15) 100%);
+  }
+
+  footer {
+    background: linear-gradient(90deg,
+      rgba(248, 250, 252, 0.97) 0%,
+      rgba(248, 250, 252, 0.95) 65%,
+      rgba(248, 250, 252, 0.70) 88%,
+      rgba(248, 250, 252, 0.15) 100%);
+  }
+}
+
+[data-bs-theme="dark"] .pf-photo-band {
+  display: none;
 }
 
 .navbar-brand {

@@ -74,6 +74,11 @@ function HomeView({ onStart }: { onStart: () => void }) {
   const s = HOME_STEPS[step];
   return (
     <div>
+      {/* Mobile-only photo band: the same /growth-bg.jpg, unwashed, so the
+          photo is actually visible on phones (solid panels cover the page
+          background on narrow screens). No text sits on it, so no scrim.
+          Hidden on desktop by CSS; see .pf-photo-band in globals.css. */}
+      <div className="pf-photo-band no-print" aria-hidden="true" />
       <div className="text-center py-4 py-lg-5">
         <h1 className="h2 mb-2">Build your portfolio, on paper first.</h1>
         <p className="lead mb-3">Six AI-model strategies, ranked and backtested — practise with $100,000 of virtual money.</p>
