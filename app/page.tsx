@@ -3,15 +3,18 @@
 // Learn. Personal/Shared mode toggle + theme toggle in the topbar.
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Leaderboard from "../components/Leaderboard";
 import Signals from "../components/Signals";
 import Paper from "../components/Paper";
 import Lab from "../components/Lab";
 import Builder from "../components/Builder";
 import Learn from "../components/Learn";
+import Genie from "../components/Genie";
 import { Carousel, ModeToggle, ThemeToggle } from "../components/ui";
 import { DATA_AS_OF } from "../lib/data";
+import { buildGenieContext } from "../lib/genie";
+import { usePaper } from "../lib/store";
 
 type View = "home" | "leaderboard" | "signals" | "paper" | "lab" | "builder" | "learn";
 
@@ -104,6 +107,15 @@ function HomeView({ onStart }: { onStart: () => void }) {
 export default function Home() {
   const [view, setView] = useState<View>("home");
   const [labFocus, setLabFocus] = useState<string | undefined>(undefined);
+  const paper = usePaper();
+  // Genie reads the app's own live data: strategy backtests, today's
+  // signals, paper account, GTT orders. Recomputed when paper state
+  // changes; backtests come from the same engine the Leaderboard uses.
+  const genieCtx = useMemo(
+    () => buildGenieContext(paper.state),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paper.state],
+  );
 
   const openLab = (target: string) => {
     const id = target.replace("lab-", "");
@@ -221,6 +233,8 @@ export default function Home() {
           </footer>
         </div>
       </div>
+
+      <Genie ctx={genieCtx} />
     </div>
   );
 }
