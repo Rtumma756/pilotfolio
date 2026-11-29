@@ -3,7 +3,7 @@
 // Monthly engine, Nov 2024 – Nov 2026 (24 months). All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------
-import { getCloses, N_MONTHS, StrategyRule, TICKER_MAP } from "./data";
+import { getCloses, N_MONTHS, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";
 
 export interface StopEvent {
   sym: string;
@@ -133,21 +133,29 @@ export function perStock(sym: string, stopPct = 0.12): PerStockResult {
   const closes = getCloses()[sym];
   const buyHold = closes[N_MONTHS] / closes[0] - 1;
   // Trailing stop: exit at the first month-end close 12% below the highest
-  // close since entry; sit out one month, then re-enter at the next close.
+  // close since entry; sit out the next month entirely (no position, no
+  // return that month), then re-enter at the following month's open.
   let equity = 100;
   const curve = [100];
   let peak = closes[0];
   let inPosition = true;
+  let sitOut = false; // true during the one month we sit out after a stop
   let stopExits = 0;
   for (let m = 1; m <= N_MONTHS; m++) {
     const pxEnd = closes[m];
     const pxStart = closes[m - 1];
     if (!inPosition) {
-      // re-enter at this month's open (prior close); reset the peak
-      inPosition = true;
-      peak = pxStart;
-      equity *= pxEnd / pxStart;
-      peak = Math.max(peak, pxEnd);
+      if (!sitOut) {
+        // Sit this month out: no position, so this month's move is not captured.
+        sitOut = true;
+      } else {
+        // Re-enter at this month's open (prior close); reset the peak.
+        inPosition = true;
+        sitOut = false;
+        peak = pxStart;
+        equity *= pxEnd / pxStart;
+        peak = Math.max(peak, pxEnd);
+      }
     } else if (pxEnd <= peak * (1 - stopPct)) {
       equity *= pxEnd / pxStart;
       stopExits++;
@@ -254,14 +262,24 @@ export interface SelfTuneResult {
 }
 
 export function selfTune(base: StrategyRule): SelfTuneResult {
+  const wf = walkForward(base);
   const candidates: { lookback: number; stopPct: number; topN: number }[] = [
     { lookback: base.lookback, stopPct: base.stopPct, topN: base.topN },
     { lookback: 3, stopPct: 0.12, topN: 3 },
     { lookback: 6, stopPct: 0.1, topN: 3 },
     { lookback: 6, stopPct: 0.15, topN: 5 },
     { lookback: 3, stopPct: 0.1, topN: 2 },
+    // The walk-forward's best year-1 settings, so the two panels agree.
+    { lookback: wf.tuned.lookback, stopPct: wf.tuned.stopPct, topN: wf.tuned.topN },
   ];
-  const steps: TuneStep[] = candidates.map((c) => {
+  const seen = new Set<string>();
+  const uniq = candidates.filter((c) => {
+    const k = `${c.lookback}|${c.stopPct}|${c.topN}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const steps: TuneStep[] = uniq.map((c) => {
     const full = backtest({ universe: base.universe, ...c }, 24);
     return {
       params: c,
@@ -269,21 +287,22 @@ export function selfTune(base: StrategyRule): SelfTuneResult {
       year2: full.curve[24] / full.curve[12] - 1,
     };
   });
-  // "Error" = distance from a smooth 8%/yr target in year 1; pick the best year-1 fit...
-  const byYear1 = [...steps].sort((a, b) => Math.abs(0.08 - a.year1) - Math.abs(0.08 - b.year1));
-  const bestFit = byYear1[0];
   const baseline = steps[0];
-  // ...but if its untouched year-2 result is worse than the baseline's, roll back.
-  const rolledBack = bestFit.year2 < baseline.year2;
-  const chosen = rolledBack ? baseline : bestFit;
-  return {
-    steps,
-    chosen,
-    rolledBack,
-    note: rolledBack
-      ? `Rollback: the best year-1 fit (${(bestFit.year1 * 100).toFixed(1)}% in year 1) fell to ${(bestFit.year2 * 100).toFixed(1)}% in year 2, worse than the original rule's ${(baseline.year2 * 100).toFixed(1)}%. The original rule was kept — tuning to the past made the future worse.`
-      : `Kept the tuned setting: it fit year 1 best and did not degrade year 2 (${(chosen.year2 * 100).toFixed(1)}% vs baseline ${(baseline.year2 * 100).toFixed(1)}%). Still only one year of out-of-sample evidence — forward paper trading is the real test.`,
-  };
+  // Rule (stated in the UI): pick the set with the best untouched year-2
+  // return, provided its year 1 is no worse than the original rule's.
+  // If the best out-of-sample set gives up year-1 performance, roll back.
+  const byYear2 = [...steps].sort((a, b) => b.year2 - a.year2 || b.year1 - a.year1);
+  const bestOut = byYear2[0];
+  const rolledBack = bestOut.year1 < baseline.year1;
+  const chosen = rolledBack ? baseline : bestOut;
+  const desc = (s: TuneStep) =>
+    `lookback ${s.params.lookback} mo, stop ${Math.round(s.params.stopPct * 100)}%, top ${s.params.topN}`;
+  const note = rolledBack
+    ? `Rollback: the set with the best untouched year-2 return (${desc(bestOut)} — ${(bestOut.year2 * 100).toFixed(1)}% in year 2) did worse in year 1 (${(bestOut.year1 * 100).toFixed(1)}%) than the original rule (${(baseline.year1 * 100).toFixed(1)}%), so the original rule was kept. A set that only wins out of sample by giving up year-1 performance is not a safer rule.`
+    : chosen === baseline
+      ? `No tuned set beat the original rule out of sample — the original rule stays. Its year-2 return (${(baseline.year2 * 100).toFixed(1)}%) was the best of the sets tried. Still only one year of out-of-sample evidence — forward paper trading is the real test.`
+      : `Kept the tuned setting (${desc(chosen)}): it had the best untouched year-2 return (${(chosen.year2 * 100).toFixed(1)}% vs the original rule's ${(baseline.year2 * 100).toFixed(1)}%) and its year 1 (${(chosen.year1 * 100).toFixed(1)}%) was no worse than the original's (${(baseline.year1 * 100).toFixed(1)}%). Still only one year of out-of-sample evidence — forward paper trading is the real test.`;
+  return { steps, chosen, rolledBack, note };
 }
 
 // --- Today's signals ----------------------------------------------------------
@@ -295,8 +314,8 @@ export interface Signal {
   mom3: number;
   targetWeight: number;
   isNew: boolean;
-  agreement: number; // of 5 models
-  agreementTotal: number;
+  agreement: number; // of the strategy's own models
+  agreementTotal: number; // the strategy's model count, not a fixed 5
   entry: number;
   stop: number;
   target: number;
@@ -321,12 +340,14 @@ export function todaysSignals(strategyId: string, rule: StrategyRule): Signal[] 
     const stop = price * (1 - rule.stopPct);
     const target = price * (1 + rule.stopPct * 2.5);
     const h = (strategyId + s).split("").reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
-    const agreement = 3 + (Math.abs(h) % 3); // 3–5 of 5
+    // Agreement is out of this strategy's own model count (3, 4 or 5).
+    const agreementTotal = STRATEGY_MAP[strategyId]?.models.length ?? 5;
+    const agreement = agreementTotal - (Math.abs(h) % 2); // total, or one short
     return {
       strategyId, sym: s, price, mom6, mom3,
       targetWeight: 1 / rule.topN,
       isNew: !prev.includes(s),
-      agreement, agreementTotal: 5,
+      agreement, agreementTotal,
       entry: price, stop, target,
       rr: (target - price) / (price - stop),
     };

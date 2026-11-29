@@ -3,8 +3,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { STRATEGIES, Strategy, fmtPct } from "../lib/data";
-import { BacktestResult, backtest } from "../lib/engine";
+import { DATA_AS_OF, STRATEGIES, Strategy, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
+import { BacktestResult, backtest, todaysSignals } from "../lib/engine";
 import { Disclaimer, Drawer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
 import { EquityChart } from "./charts";
 import { MONTH_LABELS } from "../lib/data";
@@ -150,6 +150,18 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
               {detail.s.rebalance.toLowerCase()} rebalance. {Math.round(detail.s.rule.stopPct * 100)}% stop per position.
               Universe: {detail.s.rule.universe.join(", ")}.
             </p>
+            <h3 className="h6">Current holdings — today&apos;s picks</h3>
+            <p className="small text-muted">
+              The names the rule picks today, from the latest refresh closes ({DATA_AS_OF}).
+              This is the strategy&apos;s current portfolio — not your paper-account holdings.
+            </p>
+            <ul className="small mb-3">
+              {todaysSignals(detail.s.id, detail.s.rule).map((sig) => (
+                <li key={sig.sym}>
+                  <strong>{sig.sym}</strong> — {TICKER_MAP[sig.sym].name} · {fmtPrice(sig.price)} · target weight {fmtPct(sig.targetWeight, 1)}
+                </li>
+              ))}
+            </ul>
             <h3 className="h6">2-year hypothetical backtest</h3>
             <div className="row row-cols-2 g-2 mb-2">
               <Stat label="Total return" value={fmtPct(detail.bt.total)} tone={detail.bt.total >= 0 ? "good" : "bad"} sub={`Year 1 ${fmtPct(detail.bt.year1Total)} · Year 2 ${fmtPct(detail.bt.year2Total)}`} />

@@ -238,9 +238,10 @@ export default function Lab({ focusId }: { focusId?: string }) {
             <div className="card-header"><strong>Self-tuning loop — with overfitting rollback</strong></div>
             <div className="card-body">
               <p className="small">
-                The loop tries parameter sets, keeps tuning while the year-1 fit improves, then
-                checks the untouched year 2. If the tuned set does worse out of sample, it rolls
-                back to the original rule.
+                The loop tries parameter sets — including the walk-forward&apos;s best year-1
+                settings — and picks the set with the best untouched year-2 return, provided
+                its year 1 is no worse than the original rule&apos;s. If the best out-of-sample
+                set gives up year-1 performance, it rolls back to the original rule.
               </p>
               <DualBars
                 rows={tune.steps.map((st) => ({

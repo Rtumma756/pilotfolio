@@ -226,6 +226,12 @@ export default function Signals() {
       <div className="card mb-3">
         <div className="card-body">
           <h3 className="h6">Watchlist</h3>
+          {state.mode === "shared" ? (
+            <p className="small text-muted mb-0">
+              In Shared mode no personal watchlist is shown — every panel is the same for everyone.
+            </p>
+          ) : (
+            <>
           <p className="small text-muted">
             In Personal mode, watchlist names are flagged on signals. In Shared mode the flags are hidden.
           </p>
@@ -264,6 +270,8 @@ export default function Signals() {
               Add
             </button>
           </div>
+            </>
+          )}
           <p className="small text-muted mt-2 mb-0">Universe: {Object.keys(TICKER_MAP).join(", ")}.</p>
         </div>
       </div>

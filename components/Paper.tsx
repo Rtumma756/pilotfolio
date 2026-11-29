@@ -264,7 +264,7 @@ export default function Paper() {
         <div className="alert alert-light border mb-0">
           <div className="d-flex justify-content-between"><span>Paired target (take profit)</span><strong className="text-success">{fmtPrice(gttTarget)}</strong></div>
           <div className="d-flex justify-content-between"><span>Paired stop (12% stop-loss)</span><strong className="text-danger">{fmtPrice(gttStop)}</strong></div>
-          <div className="d-flex justify-content-between"><span>Estimated cost if triggered</span><strong>{fmtMoney(lastClose(gttSym) * gttQty)}</strong></div>
+          <div className="d-flex justify-content-between"><span>Estimated cost if triggered (at trigger price)</span><strong>{fmtMoney(gttTrigger * gttQty)}</strong></div>
         </div>
         {gttError && <div className="alert alert-danger py-2 mt-3 mb-0" role="alert">{gttError}</div>}
         <p className="small text-muted mt-3 mb-0">Paper-only simulation. The order stays armed until you check triggers or cancel it.</p>
