@@ -9,9 +9,33 @@
   --app-bg: #0b1220;
 }
 
+/* --- Subtle page background: one realistic photo, background layer only ---
+   Over-the-shoulder photo of a person reviewing portfolio growth charts.
+   A photographic background needs a STRONG scrim, so a heavy app-bg wash
+   (0.85) sits over it and all text stays fully readable. Cards, topbar and
+   sidebar keep their own surfaces — nothing moves, no spacing changes.
+   Dark mode: image off, solid dark bg. */
 body {
   background-color: var(--app-bg);
+  background-image:
+    linear-gradient(rgba(248, 250, 252, 0.85), rgba(248, 250, 252, 0.85)),
+    url("/growth-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+[data-bs-theme="dark"] body {
+  background-image: none;
+}
+
+/* Fixed attachment is janky on small/touch screens — scroll there instead. */
+@media (max-width: 767px), (pointer: coarse) {
+  body {
+    background-attachment: scroll;
+  }
 }
 
 .navbar-brand {
