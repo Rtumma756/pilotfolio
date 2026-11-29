@@ -64,7 +64,7 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
     <div>
       <SectionTitle
         title="Strategy leaderboard"
-        sub="Six published AI-model strategies, ranked by 2-year hypothetical backtest return (Nov 2024 – Nov 2026, bundled sample closes). Backtests are labelled hypothetical — they replay a fixed rule on old prices. The live paper record starts when you follow a strategy in the paper account."
+        sub="Six AI-model strategies, ranked by 2-year hypothetical backtest return (Nov 2024 – Nov 2026)."
       />
       <Disclaimer />
       <ModeNote />
@@ -194,25 +194,28 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
         )}
       </Drawer>
 
-      <div className="card mb-3">
-        <div className="card-body">
-          <h3 className="h6">ANT — shown separately, never stretched</h3>
-          <p className="mb-1 small">
-            Anthropic (ANT) listed on Nov 19, 2026. Day-one close $97.17. Only a few trading
-            days of history exist, so ANT has no 2-year backtest and no strategy holds it yet.
+      <details className="card mb-3">
+        <summary className="card-body py-2" style={{ cursor: "pointer" }}>
+          <strong className="h6 mb-0">ANT — shown separately, never stretched</strong>
+          <span className="small text-muted d-block">Anthropic listed Nov 19, 2026 (day-one close $97.17). Too little history for a 2-year backtest — no strategy holds it yet.</span>
+        </summary>
+        <div className="card-body pt-0">
+          <p className="mb-0 small">
             Lock-up unlocks to watch: Dec 15, 2026 (303M shares), Jan 5, 2027 (303M), Jan 19,
             2027 (353M). The 4th tranche date differs by source (Feb 2 vs Feb 26, 2027) —
             re-check the prospectus before relying on it.
           </p>
         </div>
-      </div>
-      <h3 className="h6">How to read this page</h3>
-      <ul className="small">
-        <li><strong>2-yr return</strong> is what the fixed rule would have returned on old prices. It is not a promise.</li>
-        <li><strong>Max drawdown</strong> is the worst peak-to-valley fall. A strategy can be up over two years and still have scared its owner halfway through.</li>
-        <li><strong>Stop exits</strong> counts how many times the 12% stop fired. More exits is not automatically worse — but each exit followed by a re-entry is a chance to lose again (see the Stress view).</li>
-        <li>Premium strategies are flagged for a later freemium switch. Today, everything is free.</li>
-      </ul>
+      </details>
+      <details className="mb-3">
+        <summary style={{ cursor: "pointer" }} className="h6">How to read this page</summary>
+        <ul className="small">
+          <li><strong>2-yr return</strong> is what the fixed rule would have returned on old prices. It is not a promise.</li>
+          <li><strong>Max drawdown</strong> is the worst peak-to-valley fall. A strategy can be up over two years and still have scared its owner halfway through.</li>
+          <li><strong>Stop exits</strong> counts how many times the 12% stop fired. More exits is not automatically worse — but each exit followed by a re-entry is a chance to lose again (see the Stress view).</li>
+          <li>Premium strategies are flagged for a later freemium switch. Today, everything is free.</li>
+        </ul>
+      </details>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { ToastProvider } from "../components/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pilotfolio — DIY Portfolio Management",
+  title: "Portfolio Builder — DIY Portfolio Management",
   description:
     "Free and premium AI-model portfolio strategies in one place. Paper-only, with 2-year backtests, time machine and self-tuning. A facilitator tool — not investment advice.",
 };

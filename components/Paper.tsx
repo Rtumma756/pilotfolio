@@ -186,9 +186,7 @@ export default function Paper() {
         <div className="card-body">
           <p className="small text-muted">
             A GTT order waits until the price reaches your trigger, then buys — with a target
-            (take profit) and a stop (12% stop-loss) already paired, like Zerodha GTT / OCO
-            orders that can live up to a year. “Check triggers now” evaluates every armed
-            order against the latest bundled closes. This is a simulation: no broker is involved.
+            and a stop already paired. Paper-only: no broker is involved.
           </p>
           {state.gtt.length === 0 ? (
             <p className="small text-muted mb-0">No GTT orders yet — arm one with “New GTT order”.</p>
@@ -299,9 +297,7 @@ export default function Paper() {
             ariaLabel="Historical replay equity curve"
           />
           <p className="small text-muted mb-0 mt-2">
-            Drag the slider through Nov 2024 – Nov 2026. This replays the strategy&apos;s
-            hypothetical equity curve — the same curve the History Lab breaks down. Holdings at
-            the selected month: {(replay.holdingsByMonth[replayMonth - 1] ?? []).join(", ") || "— (no position yet; the rule needs 6 months of history first)"}.
+            Drag the slider through Nov 2024 – Nov 2026. Holdings at the selected month: {(replay.holdingsByMonth[replayMonth - 1] ?? []).join(", ") || "— (no position yet; the rule needs 6 months of history first)"}.
           </p>
         </div>
       </div>

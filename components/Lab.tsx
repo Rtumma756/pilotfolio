@@ -48,7 +48,7 @@ export default function Lab({ focusId }: { focusId?: string }) {
     <div>
       <SectionTitle
         title="History Lab — 2-year testing"
-        sub="Every figure here is a hypothetical backtest on bundled sample closes (Nov 2024 – Nov 2026). Nothing here is a promise about the future. Peak and valley scorecards are tested independently at each major high and low."
+        sub="Every figure here is a hypothetical backtest on bundled sample closes (Nov 2024 – Nov 2026). Nothing here is a promise."
       />
       <Disclaimer />
       <ModeNote />
@@ -110,20 +110,35 @@ export default function Lab({ focusId }: { focusId?: string }) {
       <div className="card mb-3 border-danger">
         <div className="card-header bg-danger text-white"><strong>Stress view — the stop caps one trade, not the portfolio</strong></div>
         <div className="card-body">
+          {/* Whipsaw diagram: each stop-out (red dot) is followed by a re-entry that loses again. */}
+          <svg viewBox="0 0 480 90" className="w-100" style={{ height: 90, display: "block" }} role="img" aria-label="Equity line falling in steps: each red dot is a stop-out, followed by a re-entry that loses again">
+            <polyline points="10,18 90,30 150,52 210,44 270,66 330,58 390,78 470,84" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" />
+            <circle cx="150" cy="52" r="5" fill="#dc2626" stroke="#fff" strokeWidth="1.5" />
+            <circle cx="270" cy="66" r="5" fill="#dc2626" stroke="#fff" strokeWidth="1.5" />
+            <circle cx="390" cy="78" r="5" fill="#dc2626" stroke="#fff" strokeWidth="1.5" />
+            <text x="150" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill="#dc2626">Stop-out</text>
+            <text x="210" y="34" textAnchor="middle" fontSize="11" fill="#64748b">Re-enter</text>
+            <text x="270" y="54" textAnchor="middle" fontSize="11" fontWeight="700" fill="#dc2626">Stop-out</text>
+            <text x="330" y="48" textAnchor="middle" fontSize="11" fill="#64748b">Re-enter</text>
+            <text x="390" y="66" textAnchor="middle" fontSize="11" fontWeight="700" fill="#dc2626">Stop-out</text>
+          </svg>
+          <p className="mt-2 mb-2">
+            Growth Momentum lost <strong>{fmtPct(bt.total)}</strong> over two years with a{" "}
+            <strong>{fmtPct(bt.maxDD)}</strong> drawdown — even though its {Math.round(strategy.rule.stopPct * 100)}%
+            stop fired <strong>{bt.stopExits} times</strong>. Each trade was exited by the stop; the portfolio was not protected.
+          </p>
+          <details>
+            <summary style={{ cursor: "pointer" }} className="small fw-bold">Why this happens</summary>
           {isGrowth ? (
             <>
-              <p>
-                Growth Momentum lost <strong>{fmtPct(bt.total)}</strong> over two years with a{" "}
-                <strong>{fmtPct(bt.maxDD)}</strong> peak-to-valley drawdown — even though its 12%
-                stop-loss fired <strong>{bt.stopExits} times</strong> and every exit followed the
-                stop rule (sell at the first month-end close through 12% below entry). How? After
-                a stop-out, the monthly rule re-entered the same kind of names the next month and
+              <p className="small mt-2">
+                After a stop-out, the monthly rule re-entered the same kind of names the next month and
                 lost again. Each trade was exited by the stop; the portfolio was not protected.
                 That repeated re-entry — called whipsaw — is the whole cost. Note too that a
                 stop executes at the month-end close, so when a month gaps down the loss on that
                 trade can run past 12% (see the −19.7% NVDA exit below).
               </p>
-              <p className="mb-2">
+              <p className="small mb-2">
                 In the Nov 27, 2026 verification run of the original build, this same strategy
                 showed −23.19% total return and a −26.87% max drawdown with 4 stop exits. This
                 rebuild&apos;s bundled-data run reproduces that closely ({fmtPct(bt.total)} /{" "}
@@ -132,7 +147,7 @@ export default function Lab({ focusId }: { focusId?: string }) {
               </p>
             </>
           ) : (
-            <p>
+            <p className="small mt-2">
               This strategy&apos;s 2-year return is <strong>{fmtPct(bt.total)}</strong> with a{" "}
               <strong>{fmtPct(bt.maxDD)}</strong> max drawdown and <strong>{bt.stopExits}</strong>{" "}
               stop exits. The same warning applies as for Growth Momentum: the{" "}
@@ -141,7 +156,15 @@ export default function Lab({ focusId }: { focusId?: string }) {
               again, the portfolio drawdown can run well past {Math.round(strategy.rule.stopPct * 100)}%.
             </p>
           )}
-          <h4 className="h6">Stop events (each exit followed the stop rule)</h4>
+            <p className="small text-muted mb-0">
+              Plain language: the stop is a seatbelt for one trade. It does not stop the car from
+              hitting the wall again next month. A portfolio-level guardrail (max-drawdown rule,
+              go-to-cash rule) is a separate feature — it is not in this strategy. And because
+              the stop executes at the month-end close, a bad month can gap through the stop and
+              lose more than 12% on that trade.
+            </p>
+          </details>
+          <h4 className="h6 mt-3">Stop events (each exit followed the stop rule)</h4>
           {bt.stops.length === 0 ? (
             <p className="small text-muted mb-0">No stop fired in this backtest.</p>
           ) : (
@@ -164,13 +187,6 @@ export default function Lab({ focusId }: { focusId?: string }) {
               </table>
             </div>
           )}
-          <p className="small text-muted mt-2 mb-0">
-            Plain language: the stop is a seatbelt for one trade. It does not stop the car from
-            hitting the wall again next month. A portfolio-level guardrail (max-drawdown rule,
-            go-to-cash rule) is a separate feature — it is not in this strategy. And because
-            the stop executes at the month-end close, a bad month can gap through the stop and
-            lose more than 12% on that trade.
-          </p>
         </div>
       </div>
 
@@ -198,12 +214,11 @@ export default function Lab({ focusId }: { focusId?: string }) {
         <div className="card-body border-top">
           <h4 className="h6">Peak / valley scorecards</h4>
           <p className="small mb-0">
-            Strategy equity peaked at <strong>${bt.curve[bt.peakMonth].toFixed(2)}</strong> in{" "}
-            <strong>{MONTH_LABELS[bt.peakMonth]}</strong> and troughed at{" "}
+            Peak <strong>${bt.curve[bt.peakMonth].toFixed(2)}</strong> in{" "}
+            <strong>{MONTH_LABELS[bt.peakMonth]}</strong> → valley{" "}
             <strong>${bt.curve[bt.valleyMonth].toFixed(2)}</strong> in{" "}
-            <strong>{MONTH_LABELS[bt.valleyMonth]}</strong> — a {fmtPct(bt.maxDD)} fall. Each
-            major high and low was scored on its own: the rule was not tuned to one lucky
-            window, and the year-1 / year-2 split below shows whether it held up out of sample.
+            <strong>{MONTH_LABELS[bt.valleyMonth]}</strong> — a {fmtPct(bt.maxDD)} fall. Each high
+            and low was scored on its own, so the rule was not tuned to one lucky window.
           </p>
         </div>
       </div>
@@ -238,10 +253,9 @@ export default function Lab({ focusId }: { focusId?: string }) {
             <div className="card-header"><strong>Self-tuning loop — with overfitting rollback</strong></div>
             <div className="card-body">
               <p className="small">
-                The loop tries parameter sets — including the walk-forward&apos;s best year-1
-                settings — and picks the set with the best untouched year-2 return, provided
-                its year 1 is no worse than the original rule&apos;s. If the best out-of-sample
-                set gives up year-1 performance, it rolls back to the original rule.
+                The loop tries parameter sets and picks the one with the best untouched year-2
+                return — unless it gives up year-1 performance, in which case it rolls back to
+                the original rule.
               </p>
               <DualBars
                 rows={tune.steps.map((st) => ({
@@ -264,7 +278,6 @@ export default function Lab({ focusId }: { focusId?: string }) {
         <div className="card-body">
           <p className="small">
             Pick any month. The signal uses <em>only</em> closes up to that month — no look-ahead.
-            Then compare what the rule picked against what actually happened 1, 3 and 6 months later.
           </p>
           <div className="row g-2 align-items-end mb-3">
             <div className="col-auto">
@@ -331,10 +344,8 @@ export default function Lab({ focusId }: { focusId?: string }) {
             </table>
           </div>
           <p className="small text-muted mt-2 mb-0">
-            Per-model scoreboard: the models behind {strategy.name} ({strategy.models.join(", ")})
-            share one rule — the scoreboard is the strategy&apos;s own record, not a contest between
-            live model calls. A model earns its place by the forward paper record of the strategy
-            it powers, month by month, in the open.
+            Per-model scoreboard: the models behind {strategy.name} share one rule — the
+            scoreboard is the strategy&apos;s own record, not a contest between live model calls.
           </p>
         </div>
       </div>

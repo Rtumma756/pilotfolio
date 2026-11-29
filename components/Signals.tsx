@@ -4,7 +4,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { DATA_AS_OF, REFRESH_RUN, STRATEGIES, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
+import { DATA_AS_OF, STRATEGIES, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
 import { todaysSignals, Signal } from "../lib/engine";
 import { usePaper } from "../lib/store";
 import { Disclaimer, Modal, ModeNote, PremiumBadge, SectionTitle, useToast } from "./ui";
@@ -67,7 +67,7 @@ export default function Signals() {
     <div>
       <SectionTitle
         title="Today's signals"
-        sub={`Computed from the latest refresh closes — as of ${DATA_AS_OF} (refresh run ${REFRESH_RUN}). "Today" means today: each signal shows its as-of date, and "New today" means the name was not signalled on the previous trading day.`}
+        sub={`From the latest refresh closes — as of ${DATA_AS_OF}. “New today” means the name was not signalled yesterday.`}
       />
       <Disclaimer />
       <ModeNote />
@@ -234,8 +234,7 @@ export default function Signals() {
             <>
           <p className="small text-muted">
             In Personal mode, watchlist names are flagged on signals. In Shared mode the flags are hidden.
-          </p>
-          <div className="mb-2">
+          </p>          <div className="mb-2">
             {state.watchlist.map((sym) => (
               <span key={sym} className="badge bg-light text-dark border me-1 mb-1">
                 {sym}{" "}

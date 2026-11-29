@@ -8,11 +8,110 @@ import { usePaper } from "../lib/store";
 export function Disclaimer({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`alert alert-warning py-2 ${compact ? "small mb-2" : "mb-3"}`} role="alert">
-      <strong>Facilitator tool — not investment advice.</strong> Pilotfolio shows
-      pre-computed, impersonal strategy rules and paper-trading simulations on bundled
-      sample data. It is not a recommendation to buy, sell or hold any security, and
-      hypothetical past performance does not guarantee future results. All trading here
-      is paper-only with virtual money. No live orders are placed.
+      <strong>Facilitator tool — not investment advice.</strong> Signals only, paper-only — no live orders.
+      {" "}
+      <details className="d-inline">
+        <summary className="d-inline fw-bold" style={{ cursor: "pointer" }}>Learn more</summary>
+        <span className="d-block mt-1">
+          Portfolio Builder shows pre-computed, impersonal strategy rules and paper-trading
+          simulations on bundled sample data. It is not a recommendation to buy, sell or hold
+          any security, and hypothetical past performance does not guarantee future results.
+          All trading here is paper-only with virtual money. No live orders are placed.
+        </span>
+      </details>
+    </div>
+  );
+}
+
+// --- Step carousel ----------------------------------------------------------
+// One thing at a time: Previous/Next buttons, clickable dots, touch swipe
+// on mobile, arrow keys on desktop. Same pattern as the Exam Prep
+// dashboard area carousel (Rtumma756/cfa-level-i-prep, commit c2b3db4).
+// `index` is controlled by the parent; only the active slide renders.
+export function Carousel({
+  index,
+  count,
+  onChange,
+  label,
+  children,
+}: {
+  index: number;
+  count: number;
+  onChange: (next: number) => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const touchXRef = React.useRef<number | null>(null);
+  const next = () => onChange(Math.min(index + 1, count - 1));
+  const prev = () => onChange(Math.max(index - 1, 0));
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchXRef.current = e.touches[0].clientX;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchXRef.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchXRef.current;
+    touchXRef.current = null;
+    if (Math.abs(dx) < 50) return;
+    if (dx < 0) next();
+    else prev();
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      next();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      prev();
+    }
+  };
+  return (
+    <div
+      className="pf-carousel"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={label}
+      tabIndex={0}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      onKeyDown={onKeyDown}
+    >
+      {children}
+      <div className="d-flex align-items-center justify-content-between mt-3 no-print pf-carousel-nav-row">
+        <button
+          type="button"
+          className="btn btn-outline-primary pf-carousel-nav"
+          onClick={prev}
+          disabled={index === 0}
+          aria-label="Previous"
+        >
+          ← Previous
+        </button>
+        <div className="pf-carousel-dots d-flex gap-1" role="tablist" aria-label={`${label} — choose step`}>
+          {Array.from({ length: count }, (_, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              aria-label={`${label} — step ${i + 1} of ${count}`}
+              className={`pf-carousel-dot ${i === index ? "active" : ""}`}
+              onClick={() => onChange(i)}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          className="btn btn-outline-primary pf-carousel-nav"
+          onClick={next}
+          disabled={index === count - 1}
+          aria-label="Next"
+        >
+          Next →
+        </button>
+      </div>
+      <div className="small text-muted text-center mt-1" aria-live="polite">
+        Step {index + 1} of {count}
+      </div>
     </div>
   );
 }

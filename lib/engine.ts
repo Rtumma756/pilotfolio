@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Pilotfolio — backtest + analysis engine (client-side, bundled sample data)
+// Portfolio Builder — backtest + analysis engine (client-side, bundled sample data)
 // Monthly engine, Nov 2024 – Nov 2026 (24 months). All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------

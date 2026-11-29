@@ -169,6 +169,68 @@ th.sortable > button:hover {
   z-index: 1020;
 }
 
+/* --- Step carousel: one thing at a time ------------------------------------ */
+.pf-carousel:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.pf-carousel-nav {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.pf-carousel-dot {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pf-carousel-dot::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bs-border-color);
+}
+
+.pf-carousel-dot.active::after {
+  width: 12px;
+  height: 12px;
+  background: var(--bs-primary);
+}
+
+/* Narrow screens: the dots get their own centred row under the buttons,
+   so Prev + dots + Next never force the page wider than the viewport. */
+@media (max-width: 575px) {
+  .pf-carousel-nav-row {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .pf-carousel-nav-row .pf-carousel-dots {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+
+/* Mobile-first: never let a wide element force horizontal scrolling. */
+.app-main {
+  min-width: 0;
+}
+
+svg {
+  max-width: 100%;
+}
+
 /* --- Print-friendly reports ------------------------------------------------ */
 @media print {
   .app-sidebar,

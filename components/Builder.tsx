@@ -136,9 +136,8 @@ export default function Builder() {
                 </div>
               </div>
               <div className="alert alert-info py-2 small">
-                Read this before trusting it: a rule that looks great here was tuned on these
-                exact 24 months. Change one input and watch the result move — that movement is
-                the overfitting risk. The History Lab&apos;s walk-forward test exists to catch it.
+                A rule tuned on these exact 24 months can look better than it is. Change one
+                input and watch the result move — that movement is the overfitting risk.
               </div>
             </>
           )}
