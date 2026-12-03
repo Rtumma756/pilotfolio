@@ -1,0 +1,142 @@
+# Strategy Lab (Pilotfolio) quality bar — the good aspects, kept
+
+This file is the permanent record of what is good about Strategy Lab
+(repo and live URL stay `pilotfolio`) and must never be lost to a new
+fix. The items are grouped the way the user gave them: the facilitator
+rules, the loss-limit honesty, the product surface, Genie. Every item is
+covered by the regression suite in `tests/`, and no fix or update ships
+unless the suite is green.
+Last updated: Dec 3, 2026.
+
+Live: https://pilotfolio.vercel.app
+Repo: `~/workspace/pilotfolio` (git remote `Rtumma756/pilotfolio`, HEAD
+`6dbc32c`). Note: `~/workspace/pilotfolio-vercel` is a stale Nov 29 copy
+of the same remote — do not work there.
+
+## Standing rules (never drop)
+
+1. **Facilitator tool, never investment advice.** Impersonal,
+   pre-computed strategies only. Signals are called signals / setups /
+   scores / screening results, never recommendations or advice. No
+   "you should buy / sell / hold". Prominent disclaimer on every
+   strategy / signal / portfolio page. (User rule, Nov 27, 2026.)
+2. **Signals only, paper-only.** No broker connected, no live orders,
+   no auto-execution, never holds money or places orders. The $100k
+   account is virtual money in the visitor's browser (localStorage).
+3. **Loss-limit honesty — the 12% stop is per trade, not a portfolio
+   cap.** The stop sells one position; a rule that re-enters the next
+   month can lose again. The worst-drawdown figure in the Today's
+   signals honesty box must come from the shared `worstDrawdown()`
+   helper in `lib/engine.ts` — never hardcode the figure, and never
+   show the honesty line without the figure.
+4. **Personal mode is the default, and it relaxes only tailoring.**
+   Personal mode may flag "You hold this" / "On your watchlist" for
+   his own use; Shared mode hides both. Personal mode never relaxes
+   the execution ban (rule 2) or the advice ban (rule 1).
+5. **Free today.** Six strategies: 3 free, 3 premium-flagged for a
+   later freemium switch — all free today. No billing, no paywall, no
+   paid APIs, no secrets in the build.
+6. **Honest data labels.** All prices are bundled sample closes
+   (Nov 2024 – Nov 2026), not a live feed and not real market data.
+   Every backtest is labelled hypothetical. ANT (Anthropic, IPO
+   Nov 19, 2026) is shown separately — never stretched into a 2-year
+   backtest. Daily refresh stamp: 06:30 America/Toronto.
+7. **No-look-ahead and overfitting guards stay in the History Lab.**
+   Time Machine must not peek ahead; self-tuning validates on a
+   separate untouched period and rolls back if out-of-sample falls
+   while in-sample improves.
+
+## Proven good — with evidence
+
+1. **Six AI-model strategies, leaderboard, $100k paper account.**
+   Built Nov 28, 2026; live at https://pilotfolio.vercel.app.
+   Leaderboard ranks all six by 2-year hypothetical backtest return
+   and shows max drawdown, annualised volatility and estimated
+   trading costs per strategy.
+2. **Strategy Lab rename + explanations.** Renamed Dec 2, 2026
+   (commit `72339c4`, live): each strategy carries a plain-language
+   explanation — what it does, when it tends to work, its risks —
+   plus drawdown / volatility / costs, wired to `@shared/investing`.
+   UAT Dec 2, 7:44 p.m.: rebrand PASS, explanations PASS,
+   drawdown/vol/costs PASS for all six (worst: Tactical Rotation
+   −30.50% / 20.7% / 2.40%).
+3. **Signals-box worst-drawdown figure.** UAT Dec 2 found the
+   Today's signals honesty box had the line but NO worst-drawdown
+   figure (partial fail). Fix DONE + LIVE Dec 2 evening (commit
+   `6dbc32c`): the box now shows the figure via the shared
+   `worstDrawdown()` helper; 9/9 Playwright pass. The figure now
+   appears 3× in the served chunk ("peak-to-valley even though its
+   stop fired").
+4. **Loss-limit verification reproduces.** Nov 27, 2026 verification
+   run: Growth Momentum −23.19% total / −26.87% max drawdown with
+   4 stop exits. Rebuild (Nov 28) reproduces it closely: −23.56% /
+   −27.03%, 4 stop exits. The Stress view explains the whipsaw cost
+   in plain language.
+5. **Shared-engine swap changed no number.** Dec 2, 2026: the seeded
+   price generator moved to `@shared/investing` v0.1.0; verified the
+   swap left all six backtests, closes, signals and per-stock figures
+   byte-identical before vs after.
+6. **390px layout holds.** Playwright 390px sweep Dec 2, 7:54 p.m.:
+   Strategy Lab PASS 4/4 (0px horizontal overflow). Genie panel
+   also passes 390px with no overflow and no console errors
+   (`tests/genie.spec.ts`).
+7. **Genie is Talk-only and answers from real app data.**
+   Added Dec 2 (commit `9f61adc`): no text input, no chips, no Type
+   mode; Live voice first (Gemini), honest browser-voice fallback,
+   plain notice naming the reason when no voice path works. Talk
+   turns answer from the app's real data — leaderboard figures
+   (e.g. AI Infrastructure Leaders +34.6%), the Growth Momentum
+   stop caveat (−23.6% / −27.0%, "caps each trade, NOT the
+   portfolio"), live GTT state — and every answer carries
+   "Signals only — not investment advice". Talk is ephemeral: no
+   transcript in any storage, before or after reload. Covered by
+   9 Playwright tests in `tests/genie.spec.ts`.
+8. **Paper account: basket + GTT.** One-tap trades, basket-order
+   previews with total cost up front, GTT-style conditional orders
+   with paired target/stop, historical replay, realised-vs-unrealised
+   reports with a Canada-shaped account summary (TFSA / RRSP /
+   non-registered). In place since the Nov 28 build.
+9. **History Lab: 2-year backtests per stock.** Peak/valley
+   scorecards, walk-forward decay flags, no-look-ahead Time Machine,
+   self-tuning loop with overfitting rollback. In place since the
+   Nov 28 build.
+
+## Phone-test items (cannot be automated — never claim verified)
+
+1. **Leaderboard eyeball at 390px on his phone.** Playwright 390px
+   passes (item 6 above), but his own phone eyeball of the
+   leaderboard is still pending.
+2. **Genie real voice on his phone.** Mic capture, voice
+   naturalness and latency can only be confirmed on his phone; the
+   suite stubs the mic and the Live transport.
+
+## Process rule (user, Dec 3)
+
+New fixes must never compromise the basics. Regression test cases run
+after EACH fix or any update to hold the good aspects above. The suite
+is the gate: no ship without green.
+
+## Regression suite
+
+- `tests/genie.spec.ts` — 9 tests: Genie Talk-only panel, token
+  routes, Live Talk on a mocked transport, browser-voice fallback,
+  answers from real data, ephemeral Talk, 390px.
+- `tests/regression.spec.ts` — quality-bar coverage: homepage 200 +
+  disclaimers, all seven views reachable, all six strategies on the
+  leaderboard with drawdown/vol/costs, signals honesty box with the
+  worst-drawdown figure, $100k paper account + GTT, Personal mode
+  default, 390px no-overflow on Home / Leaderboard / Today's signals,
+  no console errors on Home.
+
+Run it (production build + Playwright, local):
+
+```bash
+npm run build
+npm test
+```
+
+`npm test` is `playwright test` (see `package.json`). The suite starts
+its own production server on port 3100 (`playwright.config.ts`,
+`reuseExistingServer: true`) — port 3100, not the usual 3000, because
+sibling products' servers on this shared VM also use 3000 and the suite
+once silently ran against the wrong app.
