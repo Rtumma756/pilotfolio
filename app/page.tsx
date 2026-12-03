@@ -1,4 +1,4 @@
-// Portfolio Builder — app shell: sidebar navigation + topbar, responsive mobile-first.
+// Strategy Lab — app shell: sidebar navigation + topbar, responsive mobile-first.
 // Views: Home, Leaderboard, Today's signals, Paper account, History Lab, Rule builder,
 // Learn. Personal/Shared mode toggle + theme toggle in the topbar.
 "use client";
@@ -133,7 +133,7 @@ export default function Home() {
       {/* Sidebar — desktop */}
       <aside className="app-sidebar d-none d-lg-flex flex-column p-3 no-print" aria-label="Main navigation">
         <div className="mb-4">
-          <div className="fs-4 fw-bold">Portfolio Builder</div>
+          <div className="fs-4 fw-bold">Strategy Lab</div>
           <div className="small" style={{ color: "rgba(255,255,255,0.75)" }}>
             DIY portfolio management · paper-only
           </div>
@@ -163,7 +163,7 @@ export default function Home() {
         {/* Topbar */}
         <nav className="app-topbar navbar sticky-top bg-body border-bottom no-print" aria-label="Top bar">
           <div className="container-fluid">
-            <span className="navbar-brand d-lg-none">Portfolio Builder</span>
+            <span className="navbar-brand d-lg-none">Strategy Lab</span>
             <span className="navbar-text d-none d-lg-inline small text-muted">
               {NAV.find((n) => n.id === view)?.label} — {NAV.find((n) => n.id === view)?.hint}
             </span>
@@ -204,7 +204,7 @@ export default function Home() {
 
           <footer className="border-top pt-3 pb-4 small text-muted">
             <p className="mb-1">
-              <strong>Portfolio Builder</strong> is a facilitator tool — not investment advice.
+              <strong>Strategy Lab</strong> is a facilitator tool — not investment advice.
               Signals only, paper-only; no live orders are placed and no broker is connected.
             </p>
             <details>

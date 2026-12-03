@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Portfolio Builder — paper account store (client-side only, localStorage).
+// Strategy Lab — paper account store (client-side only, localStorage).
 // Virtual $100,000. Paper-only: no live orders, no broker, no real money.
 // ---------------------------------------------------------------------------
 "use client";

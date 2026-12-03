@@ -106,8 +106,8 @@ export default function Learn() {
 
       <h2 className="h5 mb-2">Broker-fit guide</h2>
       <p className="text-muted small">
-        Portfolio Builder is broker-free and paper-only. When you want a real account, this is
-        how the major brokers line up. Portfolio Builder does not place orders with any of them.
+        Strategy Lab is broker-free and paper-only. When you want a real account, this is
+        how the major brokers line up. Strategy Lab does not place orders with any of them.
       </p>
       <div className="table-responsive mb-3">
         <table className="table table-hover align-middle">
@@ -128,7 +128,7 @@ export default function Learn() {
       </div>
       <details className="card">
         <summary className="card-body h6 mb-0" style={{ cursor: "pointer" }}>
-          How the best-of-best shows up inside Portfolio Builder
+          How the best-of-best shows up inside Strategy Lab
         </summary>
         <div className="card-body pt-0">
           <ul className="small mb-0">

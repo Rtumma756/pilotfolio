@@ -4,12 +4,12 @@
 
 import React, { useMemo, useState } from "react";
 import { DATA_AS_OF, STRATEGIES, Strategy, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
-import { BacktestResult, backtest, todaysSignals } from "../lib/engine";
+import { BacktestResult, COST_NOTE, backtest, todaysSignals } from "../lib/engine";
 import { Disclaimer, Drawer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
 import { EquityChart } from "./charts";
 import { MONTH_LABELS } from "../lib/data";
 
-type SortKey = "return" | "dd" | "stops" | "tier" | "name";
+type SortKey = "return" | "dd" | "vol" | "cost" | "stops" | "tier" | "name";
 
 export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: string) => void; onSignals: () => void }) {
   const [sortKey, setSortKey] = useState<SortKey>("return");
@@ -30,6 +30,8 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
       switch (sortKey) {
         case "return": return r.bt.total;
         case "dd": return r.bt.maxDD;
+        case "vol": return r.bt.vol;
+        case "cost": return r.bt.estCostPct;
         case "stops": return r.bt.stopExits;
         case "tier": return r.s.tier;
         case "name": return r.s.name;
@@ -42,6 +44,10 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
       return cmp * sortDir;
     });
   }, [rows, sortKey, sortDir]);
+
+  // Loss-limit honesty, in the app's own numbers: the worst peak-to-valley
+  // fall among the six, even though every strategy's stop fired.
+  const worst = useMemo(() => rows.reduce((w, r) => (r.bt.maxDD < w.bt.maxDD ? r : w), rows[0]), [rows]);
 
   const toggleSort = (key: SortKey) => {
     if (key === sortKey) {
@@ -84,6 +90,8 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
               <th>Models</th>
               <SortTh k="return" label="2-yr return *" className="text-end" />
               <SortTh k="dd" label="Max drawdown *" className="text-end" />
+              <SortTh k="vol" label="Volatility (ann.) *" className="text-end" />
+              <SortTh k="cost" label="Est. costs *" className="text-end" />
               <SortTh k="stops" label="Stop exits *" className="text-end" />
               <th></th>
             </tr>
@@ -106,6 +114,8 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
                 <td className="small">{s.models.join(", ")}</td>
                 <td className={`text-end fw-bold ${bt.total >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(bt.total)}</td>
                 <td className="text-end text-danger">{fmtPct(bt.maxDD)}</td>
+                <td className="text-end">{fmtPct(bt.vol, 1)}</td>
+                <td className="text-end" title={COST_NOTE}>{fmtPct(bt.estCostPct, 2)}</td>
                 <td className="text-end">{bt.stopExits}</td>
                 <td className="text-nowrap">
                   <button className="btn btn-sm btn-outline-primary me-1" onClick={() => setDetail({ s, bt })}>
@@ -122,11 +132,20 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
       </div>
       <p className="small text-muted">
         * Hypothetical backtest on bundled sample closes, monthly rebalance, 12% (or 10% for
-        Tactical Rotation) stop per position, no transaction costs. Year 1 and year 2 are
+        Tactical Rotation) stop per position. Returns exclude transaction costs — the
+        estimated-costs column adds the estimate back separately ({COST_NOTE}).
+        Volatility is annualised from the 24 monthly returns. Year 1 and year 2 are
         shown separately in the History Lab. ANT (Anthropic, IPO Nov 19, 2026) is excluded
         from every 2-year figure — there is not enough history — and is shown separately.
         Click a column heading to sort; click a strategy name for its detail panel.
       </p>
+      <div className="alert alert-warning" role="alert">
+        <strong>Loss-limit honesty:</strong> the {Math.round(worst.s.rule.stopPct * 100)}% stop caps{" "}
+        <strong>one trade, not the portfolio</strong>. {worst.s.name} still fell{" "}
+        <strong>{fmtPct(worst.bt.maxDD)}</strong> peak-to-valley even though its stop fired{" "}
+        <strong>{worst.bt.stopExits} times</strong> — the rule re-entered the next month and lost
+        again. See the Stress view in the History Lab.
+      </div>
 
       <Drawer open={detail !== null} onClose={() => setDetail(null)} title={detail ? detail.s.name : ""}>
         {detail && (
@@ -138,6 +157,12 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
             </p>
             <p className="small">{detail.s.mandate}</p>
             <p className="small text-muted">{detail.s.modelNote}</p>
+            <h3 className="h6 mt-3">How it works</h3>
+            <ul className="small mb-3">
+              <li><strong>What it does:</strong> {detail.s.explains.does}</li>
+              <li><strong>When it tends to work:</strong> {detail.s.explains.when}</li>
+              <li><strong>Risks:</strong> {detail.s.explains.risks}</li>
+            </ul>
             <h3 className="h6 mt-3">Models behind it</h3>
             <ul className="small mb-3">
               {detail.s.models.map((m) => (
@@ -166,9 +191,18 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
             <div className="row row-cols-2 g-2 mb-2">
               <Stat label="Total return" value={fmtPct(detail.bt.total)} tone={detail.bt.total >= 0 ? "good" : "bad"} sub={`Year 1 ${fmtPct(detail.bt.year1Total)} · Year 2 ${fmtPct(detail.bt.year2Total)}`} />
               <Stat label="Max drawdown" value={fmtPct(detail.bt.maxDD)} tone="bad" sub={`Peak ${MONTH_LABELS[detail.bt.peakMonth]} → valley ${MONTH_LABELS[detail.bt.valleyMonth]}`} />
+              <Stat label="Volatility (ann.)" value={fmtPct(detail.bt.vol, 1)} sub="From the 24 monthly returns" />
+              <Stat label="Est. costs" value={fmtPct(detail.bt.estCostPct, 2)} sub={`$${detail.bt.estCost.toFixed(2)} on $100 start · ${detail.bt.trades} trades`} />
               <Stat label="Stop exits" value={String(detail.bt.stopExits)} sub={`${Math.round(detail.s.rule.stopPct * 100)}% stop per position`} />
               <Stat label="Equity end" value={`$${detail.bt.curve[24].toFixed(0)}`} sub="On $100 paper start" />
             </div>
+            <p className="small mb-2">
+              <strong>Loss-limit honesty:</strong> the {Math.round(detail.s.rule.stopPct * 100)}% stop caps{" "}
+              one trade, not the portfolio. This strategy fell {fmtPct(detail.bt.maxDD)} peak-to-valley
+              even though its stop fired {detail.bt.stopExits} times — re-entries after a stop-out can
+              lose again.
+            </p>
+            <p className="small text-muted mb-2">{COST_NOTE}</p>
             <h3 className="h6">Equity curve — $100 paper start</h3>
             <EquityChart
               values={detail.bt.curve}
@@ -179,8 +213,8 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
               ariaLabel={`Equity curve for ${detail.s.name}`}
             />
             <p className="small text-muted mt-2">
-              Hypothetical backtest on bundled sample closes. Monthly rebalance, no transaction
-              costs, no taxes, no dividends.
+              Hypothetical backtest on bundled sample closes. Monthly rebalance, no taxes, no
+              dividends. Returns exclude transaction costs; the estimated cost is shown above.
             </p>
             <div className="d-flex gap-2 mt-3 no-print">
               <button className="btn btn-primary btn-sm" onClick={() => { const id = detail.s.id; setDetail(null); onOpen(`lab-${id}`); }}>
@@ -212,6 +246,8 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
         <ul className="small">
           <li><strong>2-yr return</strong> is what the fixed rule would have returned on old prices. It is not a promise.</li>
           <li><strong>Max drawdown</strong> is the worst peak-to-valley fall. A strategy can be up over two years and still have scared its owner halfway through.</li>
+          <li><strong>Volatility (ann.)</strong> is how jumpy the monthly returns were, annualised. Higher means a bumpier ride, even if the end result is good.</li>
+          <li><strong>Est. costs</strong> is the trading-cost drag estimated from this backtest&apos;s own trades ($0 commission + 0.10% slippage per trade leg) — an estimate, not a real bill. Fast-rotating strategies pay more.</li>
           <li><strong>Stop exits</strong> counts how many times the 12% stop fired. More exits is not automatically worse — but each exit followed by a re-entry is a chance to lose again (see the Stress view).</li>
           <li>Premium strategies are flagged for a later freemium switch. Today, everything is free.</li>
         </ul>

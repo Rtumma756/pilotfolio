@@ -1,5 +1,6 @@
-# Pilotfolio — DIY Portfolio Management
+# Strategy Lab — DIY Portfolio Management
 
+Strategy Lab is the new name for this app (repo and live URL stay `pilotfolio`).
 Free and premium AI-model portfolio strategies in one place. A facilitator tool —
 paper-only, with 2-year backtests, time machine and self-tuning. **Not investment advice.**
 
@@ -8,7 +9,13 @@ paper-only, with 2-year backtests, time machine and self-tuning. **Not investmen
 - **Six published AI-model strategies** (3 free, 3 premium-flagged for a later
   freemium switch — all free today): Balanced Ensemble, Growth Momentum, Dividend
   Compounders, Flagship Consensus, AI Infrastructure Leaders, Tactical Rotation.
+  Each strategy carries a short plain-language explanation in its detail panel —
+  what it does, when it tends to work, and its risks.
 - **Leaderboard** with live paper record + hypothetical-labelled backtests.
+  Each row shows 2-year return, max drawdown, annualised volatility (from the 24
+  monthly returns) and estimated trading costs — computed from that backtest's own
+  trades at $0 commission + 0.10% slippage per leg (an estimate, not a real bill);
+  returns themselves still exclude transaction costs.
 - **$100k paper account**: one-tap trades, basket-order previews (total cost up
   front), historical replay, GTT-style conditional orders with paired target/stop.
 - **Today's signals**: all six strategies on the latest refresh closes, with target
@@ -20,6 +27,16 @@ paper-only, with 2-year backtests, time machine and self-tuning. **Not investmen
 - **No-code rule builder**, plain-language lessons, broker-fit guide.
 - **Personal/Shared mode toggle**: Personal (default) may flag "You hold this" /
   "On your watchlist"; Shared hides both.
+
+## Shared engine
+
+The seeded price generator now comes from `@shared/investing` v0.1.0
+(Rtumma756/shared, commit 76ca0bf), vendored at `lib/@shared/investing/` via
+`node ~/workspace/shared/scripts/sync.mjs ~/workspace/pilotfolio investing`
+(tsconfig paths `@shared/*`). The strategy-rule backtests stay local — the
+shared package deliberately does not cover them. Verified Dec 2, 2026: the
+swap changed no number (all six backtests, closes, signals and per-stock
+figures byte-identical before vs after).
 
 ## The honest loss-limit story
 

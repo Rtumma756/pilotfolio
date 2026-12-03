@@ -13,7 +13,7 @@ export function Disclaimer({ compact = false }: { compact?: boolean }) {
       <details className="d-inline">
         <summary className="d-inline fw-bold" style={{ cursor: "pointer" }}>Learn more</summary>
         <span className="d-block mt-1">
-          Portfolio Builder shows pre-computed, impersonal strategy rules and paper-trading
+          Strategy Lab shows pre-computed, impersonal strategy rules and paper-trading
           simulations on bundled sample data. It is not a recommendation to buy, sell or hold
           any security, and hypothetical past performance does not guarantee future results.
           All trading here is paper-only with virtual money. No live orders are placed.

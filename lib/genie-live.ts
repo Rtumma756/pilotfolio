@@ -1,5 +1,5 @@
 /**
- * Gemini Live Talk engine for Portfolio Builder Genie — the "live voice" path.
+ * Gemini Live Talk engine for Strategy Lab Genie — the "live voice" path.
  *
  * English only. The Web Speech API cannot reach Gemini voice quality, so
  * Gemini Live is a native speech-to-speech session: it listens AND speaks
@@ -700,7 +700,7 @@ export class GenieLiveSession {
 export const MARKET_SNAPSHOT_TOOL: FunctionDeclaration = {
   name: "getMarketSnapshot",
   description:
-    "Get the latest Portfolio Builder snapshot from the app's live data: the six strategies with 2-year backtest returns and drawdowns, today's signals with entry/stop/target, the paper-trading balance and GTT orders, and per-stock figures. Call this when the user asks about anything not already in the conversation context, or when you need fresh numbers. It costs nothing — it reads data already loaded in the app.",
+    "Get the latest Strategy Lab snapshot from the app's live data: the six strategies with 2-year backtest returns and drawdowns, today's signals with entry/stop/target, the paper-trading balance and GTT orders, and per-stock figures. Call this when the user asks about anything not already in the conversation context, or when you need fresh numbers. It costs nothing — it reads data already loaded in the app.",
   parametersJsonSchema: {
     type: "object",
     properties: {

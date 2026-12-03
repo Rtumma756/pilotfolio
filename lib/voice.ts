@@ -1,6 +1,6 @@
 /**
  * Voice selection — pick the best English voice on the device, never a
- * mismatched language. English only (Portfolio Builder Genie has no
+ * mismatched language. English only (Strategy Lab Genie has no
  * language toggle).
  *
  * Ranking: voices whose name contains Natural / Enhanced / Premium

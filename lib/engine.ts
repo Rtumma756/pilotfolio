@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Portfolio Builder — backtest + analysis engine (client-side, bundled sample data)
+// Strategy Lab — backtest + analysis engine (client-side, bundled sample data)
 // Monthly engine, Nov 2024 – Nov 2026 (24 months). All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------
@@ -26,7 +26,19 @@ export interface BacktestResult {
   year1Total: number;
   year2Total: number;
   holdingsByMonth: string[][]; // picks at each month 1..24
+  vol: number; // annualised volatility from the 24 monthly returns (std × √12)
+  trades: number; // buys + stop exits + rotation-outs over the 24 months
+  estCost: number; // estimated trading cost in $ on a $100 start (see COST_NOTE)
+  estCostPct: number; // estCost as a fraction of the $100 start
 }
+
+// Cost assumption, stated in the UI wherever estCost is shown: $0
+// commission, 0.10% slippage per trade leg, applied to each leg's notional
+// (weight × equity at the start of the month). An estimate, not a real bill
+// — the backtest itself still runs with no costs, as before.
+export const COST_SLIPPAGE_PCT = 0.001;
+export const COST_NOTE =
+  "Estimated at $0 commission + 0.10% slippage per trade leg, from this backtest's own trades — an estimate, not a real bill.";
 
 const MONTH_LABELS = [
   "Oct 2024", "Nov 2024", "Dec 2024", "Jan 2025", "Feb 2025", "Mar 2025",
@@ -58,8 +70,11 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
   const holdingsByMonth: string[][] = [];
   let positions: Record<string, { entry: number; weight: number }> = {};
   const stops: StopEvent[] = [];
+  let trades = 0;
+  let estCost = 0;
 
   for (let m = 1; m <= months; m++) {
+    const equityStart = equity;
     const ranked = rule.universe
       .filter((s) => m - 1 >= rule.lookback)
       .map((s) => ({ s, mom: closes[s][m - 1] / closes[s][m - 1 - rule.lookback] - 1 }))
@@ -76,6 +91,8 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
       const pxStart = closes[s][m - 1];
       if (pxEnd <= entry * (1 - rule.stopPct)) {
         monthRet += w * (pxEnd / pxStart - 1);
+        trades += 1; // stop exit = one sell leg
+        estCost += w * equityStart * COST_SLIPPAGE_PCT;
         stops.push({
           sym: s, month: m, monthLabel: MONTH_LABELS[m],
           entry, exit: pxEnd, lossPct: pxEnd / entry - 1,
@@ -85,7 +102,12 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
         newPos[s] = { entry, weight: w };
         activeW += w;
       }
-      // else: rotated out at prior close — no return this month
+      // else: rotated out at prior close — no return this month, but it is
+      // still a sell leg, so it counts as a trade with its slippage cost.
+      else {
+        trades += 1;
+        estCost += w * equityStart * COST_SLIPPAGE_PCT;
+      }
     }
     const slots = picks.filter((s) => !newPos[s]);
     const w = slots.length ? (1 - activeW) / slots.length : 0;
@@ -93,6 +115,8 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
       const pxEnd = closes[s][m];
       const pxStart = closes[s][m - 1];
       monthRet += w * (pxEnd / pxStart - 1);
+      trades += 1; // new entry = one buy leg
+      estCost += w * equityStart * COST_SLIPPAGE_PCT;
       newPos[s] = { entry: pxStart, weight: w };
     }
     positions = newPos;
@@ -103,6 +127,10 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
   const { maxDD, peakMonth, valleyMonth } = maxDrawdown(curve);
   const year1Total = curve[12] / 100 - 1;
   const year2Total = curve[24] / curve[12] - 1;
+  // Annualised volatility from the 24 monthly returns (population std × √12).
+  const mean = monthlyRets.reduce((a, b) => a + b, 0) / monthlyRets.length;
+  const variance = monthlyRets.reduce((a, r) => a + (r - mean) * (r - mean), 0) / monthlyRets.length;
+  const vol = Math.sqrt(variance) * Math.sqrt(12);
   return {
     curve,
     total: curve[months] / 100 - 1,
@@ -115,6 +143,10 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
     year1Total,
     year2Total,
     holdingsByMonth,
+    vol,
+    trades,
+    estCost,
+    estCostPct: estCost / 100,
   };
 }
 

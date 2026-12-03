@@ -2,7 +2,7 @@
   "name": "pilotfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Portfolio Builder — DIY portfolio management: free and premium AI-model portfolio strategies, paper-only, with 2-year backtests, time machine and self-tuning. Facilitator tool, not investment advice.",
+  "description": "Strategy Lab — DIY portfolio management: free and premium AI-model portfolio strategies, paper-only, with 2-year backtests, time machine and self-tuning. Facilitator tool, not investment advice.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -71,6 +71,11 @@ export default function Signals() {
       />
       <Disclaimer />
       <ModeNote />
+      <div className="alert alert-warning py-2" role="alert">
+        <strong>Loss-limit honesty:</strong> the stop on each signal is <strong>per trade</strong> — it
+        sells one position, it does not cap what a strategy can lose overall. A rule that
+        re-enters the next month can lose again; see the Stress view in the History Lab.
+      </div>
 
       {all.map(({ s, signals }) => (
         <div className="card mb-3" key={s.id}>

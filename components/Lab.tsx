@@ -5,7 +5,7 @@
 
 import React, { useMemo, useState } from "react";
 import { MONTH_LABELS, STRATEGIES, TICKERS, fmtPct, fmtPrice } from "../lib/data";
-import { backtest, perStock, selfTune, timeMachine, walkForward } from "../lib/engine";
+import { backtest, COST_NOTE, perStock, selfTune, timeMachine, walkForward } from "../lib/engine";
 import { Disclaimer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
 import { DualBars, EquityChart, ProgressBar, ReturnBars } from "./charts";
 
@@ -81,12 +81,15 @@ export default function Lab({ focusId }: { focusId?: string }) {
         </div>
       )}
 
-      <div className="row row-cols-2 row-cols-md-4 g-2 mb-3">
+      <div className="row row-cols-2 row-cols-md-3 g-2 mb-3">
         <Stat label="2-yr total return *" value={fmtPct(bt.total)} sub={`Year 1 ${fmtPct(bt.year1Total)} · Year 2 ${fmtPct(bt.year2Total)}`} tone={bt.total >= 0 ? "good" : "bad"} />
         <Stat label="Max drawdown *" value={fmtPct(bt.maxDD)} sub={`Peak ${MONTH_LABELS[bt.peakMonth]} → valley ${MONTH_LABELS[bt.valleyMonth]}`} tone="bad" />
+        <Stat label="Volatility (ann.) *" value={fmtPct(bt.vol, 1)} sub="From the 24 monthly returns" />
+        <Stat label="Est. costs *" value={fmtPct(bt.estCostPct, 2)} sub={`$${bt.estCost.toFixed(2)} on $100 start · ${bt.trades} trades`} />
         <Stat label="Stop exits *" value={String(bt.stopExits)} sub={`${Math.round(strategy.rule.stopPct * 100)}% stop per position`} />
         <Stat label="Equity end *" value={`$${bt.curve[24].toFixed(0)}`} sub="On $100 paper start" />
       </div>
+      <p className="small text-muted mb-3">{COST_NOTE} Returns above exclude transaction costs; the estimate is shown separately.</p>
 
       <div className="card mb-3">
         <div className="card-header"><strong>Equity curve — $100 paper start, peak &amp; valley marked</strong></div>

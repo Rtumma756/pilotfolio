@@ -1,5 +1,5 @@
 /**
- * Portfolio Builder "Genie" — a floating helper built on the app's own data.
+ * Strategy Lab "Genie" — a floating helper built on the app's own data.
  *
  * Client-side only: keyword/intent matching over the app's live state
  * (six strategies with their verified 2-year backtests, today's signals,
@@ -62,6 +62,7 @@ export interface StrategyGenieData {
   modelNote: string;
   mandate: string;
   rebalance: string;
+  explains: { does: string; when: string; risks: string };
   stopPct: number;
   topN: number;
   lookback: number;
@@ -125,6 +126,7 @@ export function buildGenieContext(paper: PaperState): GenieContext {
     modelNote: s.modelNote,
     mandate: s.mandate,
     rebalance: s.rebalance,
+    explains: s.explains,
     stopPct: s.rule.stopPct,
     topN: s.rule.topN,
     lookback: s.rule.lookback,
@@ -186,7 +188,7 @@ export function buildGenieContext(paper: PaperState): GenieContext {
 }
 
 export const GREETING =
-  "Hi, I'm Genie — your voice helper for Portfolio Builder. Just speak: ask about the six strategies and their backtests, today's signals, your paper account, GTT orders, or the History Lab.";
+  "Hi, I'm Genie — your voice helper for Strategy Lab. Just speak: ask about the six strategies and their backtests, today's signals, your paper account, GTT orders, or the History Lab.";
 
 function pct1(n: number): string {
   return `${(n * 100).toFixed(1)}%`;
@@ -200,7 +202,7 @@ function withDisclaimer(body: string): string {
 
 function strategyLine(s: StrategyGenieData): string {
   const bt = s.backtest;
-  return `${s.name} (${s.tier}) — 2-year backtest ${signedPct1(bt.total)}, max drawdown ${pct1(bt.maxDD)}, ${bt.stopExits} stop exits (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)})`;
+  return `${s.name} (${s.tier}) — ${s.explains.does} 2-year backtest ${signedPct1(bt.total)}, max drawdown ${pct1(bt.maxDD)}, annualised volatility ${pct1(bt.vol)}, estimated costs ${pct1(bt.estCostPct)} (${bt.trades} trades), ${bt.stopExits} stop exits (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)})`;
 }
 
 function findStrategies(text: string, ctx: GenieContext): StrategyGenieData[] {
@@ -289,9 +291,12 @@ function strategyAnswer(s: StrategyGenieData): string {
     .join("; ");
   const body = [
     `${s.name} — ${s.tagline}. ${s.tier === "premium" ? "Premium tier (free today; flagged for a later freemium switch)." : "Free tier."}`,
+    `What it does: ${s.explains.does}`,
+    `When it tends to work: ${s.explains.when}`,
+    `Risks: ${s.explains.risks}`,
     `Rule: ${s.mandate}`,
     `Models behind it: ${s.models.join(", ")}. ${s.modelNote}`,
-    `2-year hypothetical backtest (Nov 2024 – Nov 2026): total return ${signedPct1(bt.total)} (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)}), max drawdown ${pct1(bt.maxDD)} from the ${MONTH_LABELS[bt.peakMonth]} peak to the ${MONTH_LABELS[bt.valleyMonth]} valley, ${bt.stopExits} stop exits at a ${Math.round(s.stopPct * 100)}% stop per position.`,
+    `2-year hypothetical backtest (Nov 2024 – Nov 2026): total return ${signedPct1(bt.total)} (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)}), max drawdown ${pct1(bt.maxDD)} from the ${MONTH_LABELS[bt.peakMonth]} peak to the ${MONTH_LABELS[bt.valleyMonth]} valley, annualised volatility ${pct1(bt.vol)}, estimated costs ${pct1(bt.estCostPct)} over ${bt.trades} trades, ${bt.stopExits} stop exits at a ${Math.round(s.stopPct * 100)}% stop per position.`,
     `Today's signals: ${sigs || "none"}.`,
     s.id === "growth-momentum"
       ? `Honest caveat: the ${Math.round(s.stopPct * 100)}% stop caps each trade, NOT the portfolio. This strategy lost ${signedPct1(bt.total)} over two years with a ${pct1(bt.maxDD)} drawdown even though the stop fired ${bt.stopExits} times — it kept re-entering the next month and losing again. See the Stress view in the History Lab.`
@@ -570,7 +575,7 @@ const INTENTS: Intent[] = [
       [
         `The Learn section explains the ideas in plain language: ${LESSONS.map((l) => l.title).join("; ")}.`,
         `It also has a broker-fit guide (Fidelity for beginners, Schwab for IRA investors, Interactive Brokers for advanced/international, E*TRADE for learning, Robinhood for simple one-tap trading, Webull for practice, Alpaca for paper execution via API) and account types (TFSA — tax-free growth, US withholding tax still applies to US dividends; RRSP — tax-deferred; Non-registered — capital gains taxed at 50% inclusion).`,
-        `Portfolio Builder itself never connects to a broker — it is a facilitator tool for learning and paper practice.`,
+        `Strategy Lab itself never connects to a broker — it is a facilitator tool for learning and paper practice.`,
       ].join("\n"),
     ),
   },
@@ -579,7 +584,7 @@ const INTENTS: Intent[] = [
     keywords: ["not do", "limit", "limitation", "disclaimer", "advice", "real order", "live order", "broker", "does it buy", "is this advice", "recommendation"],
     answer: fixed(
       withDisclaimer(
-        `What Portfolio Builder does NOT do: it is not a broker, it never places a live order, and it never gives investment advice. Everything is signals and paper trading only, with virtual money on bundled sample data (Nov 2024 – Nov 2026, as of ${DATA_AS_OF}). Backtests are hypothetical replays — past performance does not guarantee future results. Model names (GPT-6.2 Astra, Claude Fable 5.2, Gemini, Groq GPT-OSS, DeepSeek, Mistral, Grok, Perplexity Sonar, Cohere) refer to the published model panels behind each strategy — no live model calls are made from this app.`,
+        `What Strategy Lab does NOT do: it is not a broker, it never places a live order, and it never gives investment advice. Everything is signals and paper trading only, with virtual money on bundled sample data (Nov 2024 – Nov 2026, as of ${DATA_AS_OF}). Backtests are hypothetical replays — past performance does not guarantee future results. Model names (GPT-6.2 Astra, Claude Fable 5.2, Gemini, Groq GPT-OSS, DeepSeek, Mistral, Grok, Perplexity Sonar, Cohere) refer to the published model panels behind each strategy — no live model calls are made from this app.`,
       ),
     ),
   },
@@ -587,13 +592,13 @@ const INTENTS: Intent[] = [
     id: "help",
     keywords: ["help", "how do i use", "how to use", "what can you", "guide"],
     answer: fixed(
-      `I can help with how to use Portfolio Builder — the six strategies and their backtests, today's signals, paper trading, GTT orders, baskets, the History Lab (backtests, Time Machine, walk-forward, self-tuning), the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).`,
+      `I can help with how to use Strategy Lab — the six strategies and their backtests, today's signals, paper trading, GTT orders, baskets, the History Lab (backtests, Time Machine, walk-forward, self-tuning), the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).`,
     ),
   },
 ];
 
 const FALLBACK =
-  "I can help with how to use Portfolio Builder — the six strategies and their backtests, today's signals, paper trading, GTT orders, baskets, the History Lab, the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).";
+  "I can help with how to use Strategy Lab — the six strategies and their backtests, today's signals, paper trading, GTT orders, baskets, the History Lab, the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).";
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -712,7 +717,7 @@ export function buildLiveSnapshot(ctx: GenieContext): string {
  */
 export function buildLiveSystemInstruction(snapshot: string): string {
   return [
-    `You are Genie, the voice helper inside the Portfolio Builder app (US stocks, paper trading only). Reply in English. Keep spoken replies short — one or two sentences where possible, plain numbers, no markdown, no lists unless asked.`,
+    `You are Genie, the voice helper inside the Strategy Lab app (US stocks, paper trading only). Reply in English. Keep spoken replies short — one or two sentences where possible, plain numbers, no markdown, no lists unless asked.`,
     `Use ONLY the numbers in the live snapshot below, and numbers returned by the getMarketSnapshot tool. Never invent a price, return, drawdown, entry, stop, target or percentage. If a number is missing or the data has not loaded, say so plainly instead of guessing. The app has monthly bundled sample data only and no news feed, so you cannot explain why a stock moved today — say that plainly if asked.`,
     `These are screening signals, never investment advice and never a recommendation to buy or sell. Say that once in your first reply of the session, briefly. The app never places a live order — everything is paper trading with virtual money, and all backtests are hypothetical.`,
     `If the user asks how to use a feature (strategies, leaderboard, signals, paper trading, GTT orders, baskets, History Lab, Time Machine, walk-forward, self-tuning, rule builder), explain the steps briefly.`,
@@ -769,6 +774,9 @@ export function executeMarketSnapshot(
       backtest: {
         total: s.backtest.total,
         maxDD: s.backtest.maxDD,
+        vol: s.backtest.vol,
+        estCostPct: s.backtest.estCostPct,
+        trades: s.backtest.trades,
         year1: s.backtest.year1Total,
         year2: s.backtest.year2Total,
         stopExits: s.backtest.stopExits,

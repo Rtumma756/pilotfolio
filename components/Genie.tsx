@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Portfolio Builder Genie — TALK ONLY (voice, no typing).
+ * Strategy Lab Genie — TALK ONLY (voice, no typing).
  *
  * The panel is a Talk session UI only: there is no text input box, no
  * typed messages, no suggestion chips, no Type mode anywhere. Tapping
@@ -59,7 +59,7 @@ const RESTART_MS = 400;
 const MAX_AUTO_RETRIES = 3;
 
 const TALK_INTRO =
-  "Hi, I'm Genie — your voice helper for Portfolio Builder. Tap Start talking and just speak: ask about the six strategies and their backtests, today's signals, your paper account, GTT orders, or the History Lab.";
+  "Hi, I'm Genie — your voice helper for Strategy Lab. Tap Start talking and just speak: ask about the six strategies and their backtests, today's signals, your paper account, GTT orders, or the History Lab.";
 
 const FREE_TIER_NOTE =
   "Live voice runs on Gemini's free tier — Google may use audio to improve its products. A paid plan (about $0.84/month) keeps it private.";
