@@ -4,7 +4,7 @@
 
 import React, { useMemo, useState } from "react";
 import { DATA_AS_OF, STRATEGIES, Strategy, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
-import { BacktestResult, COST_NOTE, backtest, todaysSignals } from "../lib/engine";
+import { BacktestResult, COST_NOTE, backtest, todaysSignals, worstDrawdown } from "../lib/engine";
 import { Disclaimer, Drawer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
 import { EquityChart } from "./charts";
 import { MONTH_LABELS } from "../lib/data";
@@ -47,7 +47,8 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
 
   // Loss-limit honesty, in the app's own numbers: the worst peak-to-valley
   // fall among the six, even though every strategy's stop fired.
-  const worst = useMemo(() => rows.reduce((w, r) => (r.bt.maxDD < w.bt.maxDD ? r : w), rows[0]), [rows]);
+  // Shared helper — the same computed value the signals view uses.
+  const worst = useMemo(() => worstDrawdown(), []);
 
   const toggleSort = (key: SortKey) => {
     if (key === sortKey) {

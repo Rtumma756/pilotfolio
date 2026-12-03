@@ -5,7 +5,7 @@
 
 import React, { useMemo, useState } from "react";
 import { DATA_AS_OF, STRATEGIES, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
-import { todaysSignals, Signal } from "../lib/engine";
+import { todaysSignals, Signal, worstDrawdown } from "../lib/engine";
 import { usePaper } from "../lib/store";
 import { Disclaimer, Modal, ModeNote, PremiumBadge, SectionTitle, useToast } from "./ui";
 
@@ -17,6 +17,10 @@ export default function Signals() {
   const [watchInput, setWatchInput] = useState("");
 
   const all = useMemo(() => STRATEGIES.map((s) => ({ s, signals: todaysSignals(s.id, s.rule) })), []);
+
+  // Loss-limit honesty, in the app's own numbers — the same computed value
+  // the leaderboard uses (worst peak-to-valley fall across the six backtests).
+  const worst = useMemo(() => worstDrawdown(), []);
 
   const personalFlag = (sym: string): string | null => {
     if (state.mode !== "personal") return null;
@@ -73,8 +77,10 @@ export default function Signals() {
       <ModeNote />
       <div className="alert alert-warning py-2" role="alert">
         <strong>Loss-limit honesty:</strong> the stop on each signal is <strong>per trade</strong> — it
-        sells one position, it does not cap what a strategy can lose overall. A rule that
-        re-enters the next month can lose again; see the Stress view in the History Lab.
+        sells one position, it does not cap what a strategy can lose overall. {worst.s.name} still fell{" "}
+        <strong>{fmtPct(worst.bt.maxDD)}</strong> peak-to-valley even though its stop fired{" "}
+        <strong>{worst.bt.stopExits} times</strong> — a rule that re-enters the next month can lose
+        again; see the Stress view in the History Lab.
       </div>
 
       {all.map(({ s, signals }) => (

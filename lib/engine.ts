@@ -3,7 +3,7 @@
 // Monthly engine, Nov 2024 – Nov 2026 (24 months). All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------
-import { getCloses, N_MONTHS, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";
+import { getCloses, N_MONTHS, STRATEGIES, Strategy, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";
 
 export interface StopEvent {
   sym: string;
@@ -148,6 +148,20 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
     estCost,
     estCostPct: estCost / 100,
   };
+}
+
+// --- Worst drawdown across all six strategies --------------------------------
+// Single source of truth for the loss-limit honesty line: runs the same
+// backtest the leaderboard uses over every strategy and returns the
+// deepest peak-to-valley fall. Never hardcode the figure — it must come
+// from the backtests, so it stays correct if the data or rules change.
+export function worstDrawdown(): { s: Strategy; bt: BacktestResult } {
+  let worst: { s: Strategy; bt: BacktestResult } | null = null;
+  for (const s of STRATEGIES) {
+    const bt = backtest(s.rule);
+    if (!worst || bt.maxDD < worst.bt.maxDD) worst = { s, bt };
+  }
+  return worst!;
 }
 
 // --- Per-stock backtest: buy, 12% stop, re-enter next month ------------------
