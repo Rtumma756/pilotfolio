@@ -15,7 +15,7 @@
  * Compliance: answers that touch signals or money always carry the short
  * disclaimer. Signals are screening results, never recommendations.
  * Paper-only, no broker, no live orders. Backtests are hypothetical
- * replays on bundled sample closes (Nov 2024 – Nov 2026) and are labelled
+ * replays on bundled sample closes (Nov 2024 – Oct 2026) and are labelled
  * as such. When the app has no data that explains something (e.g. why a
  * stock moved today — there is no news feed and no daily data, only
  * monthly closes), Genie says so plainly instead of inventing a reason.
@@ -261,7 +261,7 @@ function todayAnswer(ctx: GenieContext): string {
       `${sig.sym} (${s.name}) — ${fmtPrice(sig.price)}, 6-mo momentum ${signedPct1(sig.mom6)}, entry ${fmtPrice(sig.entry)}, stop ${fmtPrice(sig.stop)}, target ${fmtPrice(sig.target)} (R:R ${sig.rr.toFixed(1)}), model agreement ${sig.agreement}/${sig.agreementTotal}${sig.isNew ? " — new this month" : ""}`,
   );
   const body = [
-    `Here's the picture as of ${ctx.dataAsOf} (bundled sample closes, Nov 2024 – Nov 2026).`,
+    `Here's the picture as of ${ctx.dataAsOf} (bundled sample closes, Nov 2024 – Oct 2026).`,
     `Best 2-year backtest so far: ${best.name} at ${signedPct1(best.backtest.total)} (max drawdown ${pct1(best.backtest.maxDD)}). Weakest: ${worst.name} at ${signedPct1(worst.backtest.total)}.`,
     `Today's strongest signals:`,
     ...lines,
@@ -274,7 +274,7 @@ function leaderboardAnswer(ctx: GenieContext): string {
   const ranked = [...ctx.strategies].sort((a, b) => b.backtest.total - a.backtest.total);
   const lines = ranked.map((s, i) => `${i + 1}. ${strategyLine(s)}`);
   const body = [
-    `The Leaderboard ranks all six strategies by their 2-year hypothetical backtest return (Nov 2024 – Nov 2026, monthly rebalance, bundled sample closes):`,
+    `The Leaderboard ranks all six strategies by their 2-year hypothetical backtest return (Nov 2024 – Oct 2026, monthly rebalance, bundled sample closes):`,
     ...lines,
     `Past hypothetical performance does not guarantee future results — and the ranking moves when the data refreshes. The History Lab shows each strategy's full backtest, stress view and walk-forward check.`,
   ].join("\n");
@@ -296,7 +296,7 @@ function strategyAnswer(s: StrategyGenieData): string {
     `Risks: ${s.explains.risks}`,
     `Rule: ${s.mandate}`,
     `Models behind it: ${s.models.join(", ")}. ${s.modelNote}`,
-    `2-year hypothetical backtest (Nov 2024 – Nov 2026): total return ${signedPct1(bt.total)} (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)}), max drawdown ${pct1(bt.maxDD)} from the ${MONTH_LABELS[bt.peakMonth]} peak to the ${MONTH_LABELS[bt.valleyMonth]} valley, annualised volatility ${pct1(bt.vol)}, estimated costs ${pct1(bt.estCostPct)} over ${bt.trades} trades, ${bt.stopExits} stop exits at a ${Math.round(s.stopPct * 100)}% stop per position.`,
+    `2-year hypothetical backtest (Nov 2024 – Oct 2026): total return ${signedPct1(bt.total)} (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)}), max drawdown ${pct1(bt.maxDD)} from the ${MONTH_LABELS[bt.peakMonth]} peak to the ${MONTH_LABELS[bt.valleyMonth]} valley, annualised volatility ${pct1(bt.vol)}, estimated costs ${pct1(bt.estCostPct)} over ${bt.trades} trades, ${bt.stopExits} stop exits at a ${Math.round(s.stopPct * 100)}% stop per position.`,
     `Today's signals: ${sigs || "none"}.`,
     s.id === "growth-momentum"
       ? `Honest caveat: the ${Math.round(s.stopPct * 100)}% stop caps each trade, NOT the portfolio. This strategy lost ${signedPct1(bt.total)} over two years with a ${pct1(bt.maxDD)} drawdown even though the stop fired ${bt.stopExits} times — it kept re-entering the next month and losing again. See the Stress view in the History Lab.`
@@ -314,7 +314,7 @@ function compareAnswer(a: StrategyGenieData, b: StrategyGenieData): string {
   const winner = a.backtest.total >= b.backtest.total ? a : b;
   const safer = a.backtest.maxDD >= b.backtest.maxDD ? a : b;
   const body = [
-    `Comparing the two 2-year hypothetical backtests (Nov 2024 – Nov 2026):`,
+    `Comparing the two 2-year hypothetical backtests (Nov 2024 – Oct 2026):`,
     rows,
     `${winner.name} returned more over the two years; ${safer.name} had the smaller worst fall (max drawdown ${pct1(safer.backtest.maxDD)} vs ${pct1(winner === a ? b.backtest.maxDD : a.backtest.maxDD)}).`,
     `${a.name}: ${a.mandate}`,
@@ -412,7 +412,7 @@ const INTENTS: Intent[] = [
       const lines = ranked.map((s) => strategyLine(s));
       return withDisclaimer(
         [
-          `A backtest replays a fixed rule on old prices — here, 2 years of bundled sample closes (Nov 2024 – Nov 2026), monthly rebalance, no transaction costs, no taxes, no dividends. The app shows total return, max drawdown, year-1 vs year-2 returns and stop exits for each strategy:`,
+          `A backtest replays a fixed rule on old prices — here, 2 years of bundled sample closes (Nov 2024 – Oct 2026), monthly rebalance, no transaction costs, no taxes, no dividends. The app shows total return, max drawdown, year-1 vs year-2 returns and stop exits for each strategy:`,
           ...lines,
           `Backtests are hypothetical and easy to make look good on the past. The History Lab adds a walk-forward check (tune on year 1, test untouched on year 2) and a self-tuning loop with rollback — and forward paper trading is the real test. Past results never promise future results.`,
         ].join("\n"),
@@ -584,7 +584,7 @@ const INTENTS: Intent[] = [
     keywords: ["not do", "limit", "limitation", "disclaimer", "advice", "real order", "live order", "broker", "does it buy", "is this advice", "recommendation"],
     answer: fixed(
       withDisclaimer(
-        `What Strategy Lab does NOT do: it is not a broker, it never places a live order, and it never gives investment advice. Everything is signals and paper trading only, with virtual money on bundled sample data (Nov 2024 – Nov 2026, as of ${DATA_AS_OF}). Backtests are hypothetical replays — past performance does not guarantee future results. Model names (GPT-6.2 Astra, Claude Fable 5.2, Gemini, Groq GPT-OSS, DeepSeek, Mistral, Grok, Perplexity Sonar, Cohere) refer to the published model panels behind each strategy — no live model calls are made from this app.`,
+        `What Strategy Lab does NOT do: it is not a broker, it never places a live order, and it never gives investment advice. Everything is signals and paper trading only, with virtual money on bundled sample data (Nov 2024 – Oct 2026, as of ${DATA_AS_OF}). Backtests are hypothetical replays — past performance does not guarantee future results. Model names (GPT-6.2 Astra, Claude Fable 5.2, Gemini, Groq GPT-OSS, DeepSeek, Mistral, Grok, Perplexity Sonar, Cohere) refer to the published model panels behind each strategy — no live model calls are made from this app.`,
       ),
     ),
   },
@@ -677,7 +677,7 @@ export function answerQuestion(text: string, ctx: GenieContext): { text: string 
  */
 export function buildLiveSnapshot(ctx: GenieContext): string {
   const lines: string[] = [];
-  lines.push(`Data as of: ${ctx.dataAsOf} (bundled sample closes, Nov 2024 – Nov 2026; monthly data only, no news feed).`);
+  lines.push(`Data as of: ${ctx.dataAsOf} (bundled sample closes, Nov 2024 – Oct 2026; monthly data only, no news feed).`);
   const ranked = [...ctx.strategies].sort((a, b) => b.backtest.total - a.backtest.total);
   lines.push(
     "Strategies (2-year hypothetical backtest, total return / max drawdown / stop exits): " +

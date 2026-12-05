@@ -211,7 +211,7 @@ export default function Home() {
               <summary style={{ cursor: "pointer" }} className="fw-bold">Full disclosure</summary>
               <p className="mb-1 mt-2">
                 It shows pre-computed, impersonal strategy rules and paper-trading simulations on
-                bundled sample data (Nov 2024 – Nov 2026). It is not a recommendation to buy, sell
+                bundled sample data (Nov 2024 – Oct 2026). It is not a recommendation to buy, sell
                 or hold any security, and hypothetical past performance does not guarantee future
                 results. All trading is paper-only with virtual money.
               </p>

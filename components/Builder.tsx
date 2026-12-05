@@ -125,7 +125,7 @@ export default function Builder() {
                       <tbody>
                         {result.curve.slice(1).map((eq, i) => (
                           <tr key={i}>
-                            <td className="small">{["Nov 2024","Dec 2024","Jan 2025","Feb 2025","Mar 2025","Apr 2025","May 2025","Jun 2025","Jul 2025","Aug 2025","Sep 2025","Oct 2025","Nov 2025","Dec 2025","Jan 2026","Feb 2026","Mar 2026","Apr 2026","May 2026","Jun 2026","Jul 2026","Aug 2026","Sep 2026","Oct 2026","Nov 2026"][i]}</td>
+                            <td className="small">{MONTH_LABELS[i + 1]}</td>
                             <td className="small">{(result.holdingsByMonth[i] ?? []).join(", ") || "—"}</td>
                             <td className="text-end">${eq.toFixed(2)}</td>
                           </tr>

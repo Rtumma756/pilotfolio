@@ -71,15 +71,15 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
     <div>
       <SectionTitle
         title="Strategy leaderboard"
-        sub="Six AI-model strategies, ranked by 2-year hypothetical backtest return (Nov 2024 – Nov 2026)."
+        sub="Six AI-model strategies, ranked by 2-year hypothetical backtest return (Nov 2024 – Oct 2026)."
       />
       <Disclaimer />
       <ModeNote />
       <div className="row row-cols-2 row-cols-md-4 g-2 mb-3">
         <Stat label="Strategies published" value="6" sub="3 free · 3 premium-flagged" />
         <Stat label="Paper account" value="$100,000" sub="Virtual — paper-only" />
-        <Stat label="Backtest window" value="24 months" sub="Nov 2024 – Nov 2026" />
-        <Stat label="Data" value="Bundled sample" sub={`As of Nov 25, 2026`} />
+        <Stat label="Backtest window" value="24 months" sub="Nov 2024 – Oct 2026" />
+        <Stat label="Data" value="Bundled sample" sub={`As of ${DATA_AS_OF}`} />
       </div>
       <div className="table-responsive">
         <table className="table table-hover align-middle">

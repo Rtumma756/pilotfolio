@@ -297,7 +297,7 @@ export default function Paper() {
             ariaLabel="Historical replay equity curve"
           />
           <p className="small text-muted mb-0 mt-2">
-            Drag the slider through Nov 2024 – Nov 2026. Holdings at the selected month: {(replay.holdingsByMonth[replayMonth - 1] ?? []).join(", ") || "— (no position yet; the rule needs 6 months of history first)"}.
+            Drag the slider through Nov 2024 – Oct 2026. Holdings at the selected month: {(replay.holdingsByMonth[replayMonth - 1] ?? []).join(", ") || "— (no position yet; the rule needs 6 months of history first)"}.
           </p>
         </div>
       </div>

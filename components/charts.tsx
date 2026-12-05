@@ -28,7 +28,10 @@ export function EquityChart({
   ariaLabel?: string;
 }) {
   const gid = useId();
-  const W = 640;
+  // ViewBox 400 wide (was 640): at a 390px viewport the chart renders
+  // ~358px wide, so 12px axis type stays ~11px on screen instead of
+  // shrinking to ~6px. Desktop scales it up; nothing is lost.
+  const W = 400;
   const H = height;
   const padL = 44;
   const padR = 12;
@@ -48,17 +51,30 @@ export function EquityChart({
     ` L ${x(values.length - 1).toFixed(1)},${H - padB} L ${x(0).toFixed(1)},${H - padB} Z`;
   const gridVals = [0.25, 0.5, 0.75].map((f) => lo + (hi - lo) * f);
   const mid = Math.floor(values.length / 2);
+  // X labels: first anchored at the axis start, last at the axis end, so
+  // no label runs past the svg edge (the last label used to render as
+  // "Oct 20…" clipped at 390px). Middle stays centred.
   const xLabels = [
-    { i: 0, t: labels?.[0] ?? "" },
-    { i: mid, t: labels?.[mid] ?? "" },
-    { i: values.length - 1, t: labels?.[values.length - 1] ?? "" },
+    { i: 0, t: labels?.[0] ?? "", anchor: "start" as const, lx: padL },
+    { i: mid, t: labels?.[mid] ?? "", anchor: "middle" as const, lx: x(mid) },
+    { i: values.length - 1, t: labels?.[values.length - 1] ?? "", anchor: "end" as const, lx: W - padR },
   ];
-  const dot = (idx: number, color: string, label: string) => (
+  // Peak/valley dot labels are centred on the dot; clamp the anchor so a
+  // peak or valley at either end cannot push its label outside the svg.
+  const clampLabelX = (cx: number) => Math.min(Math.max(cx, 30), W - 30);
+  // When peak and valley fall within a few months of each other their
+  // labels would print on top of one another — drop the valley label
+  // below its dot in that case (seen on AI Infrastructure Leaders).
+  const dotsClose =
+    typeof peakIdx === "number" &&
+    typeof valleyIdx === "number" &&
+    Math.abs(x(peakIdx) - x(valleyIdx)) < 56;
+  const dot = (idx: number, color: string, label: string, below = false) => (
     <g key={label}>
       <circle cx={x(idx)} cy={y(values[idx])} r={5} fill={color} stroke="#fff" strokeWidth={1.5}>
         <title>{label}: ${values[idx].toFixed(2)}</title>
       </circle>
-      <text x={x(idx)} y={y(values[idx]) - 10} textAnchor="middle" fontSize={11} fill={color} fontWeight={700}>
+      <text x={clampLabelX(x(idx))} y={below ? y(values[idx]) + 22 : y(values[idx]) - 10} textAnchor="middle" fontSize={12} fill={color} fontWeight={700}>
         {label}
       </text>
     </g>
@@ -80,7 +96,7 @@ export function EquityChart({
       {gridVals.map((gv) => (
         <g key={gv}>
           <line x1={padL} x2={W - padR} y1={y(gv)} y2={y(gv)} stroke="currentColor" strokeOpacity={0.12} />
-          <text x={padL - 6} y={y(gv) + 4} textAnchor="end" fontSize={11} fill="currentColor" opacity={0.6}>
+          <text x={padL - 6} y={y(gv) + 4} textAnchor="end" fontSize={12} fill="currentColor" opacity={0.6}>
             ${gv.toFixed(0)}
           </text>
         </g>
@@ -97,9 +113,9 @@ export function EquityChart({
         </g>
       )}
       {typeof peakIdx === "number" && dot(peakIdx, GREEN, "Peak")}
-      {typeof valleyIdx === "number" && dot(valleyIdx, RED, "Valley")}
-      {xLabels.map(({ i, t }) => (
-        <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.7}>
+      {typeof valleyIdx === "number" && dot(valleyIdx, RED, "Valley", dotsClose)}
+      {xLabels.map(({ i, t, anchor, lx }) => (
+        <text key={i} x={lx} y={H - 8} textAnchor={anchor} fontSize={12} fill="currentColor" opacity={0.7}>
           {t}
         </text>
       ))}
@@ -121,7 +137,10 @@ export function ReturnBars({
   const padL = 8;
   const padR = 8;
   const padT = 24;
-  const padB = 30;
+  // A negative bar's value label sits below the bar; give it room so it
+  // cannot collide with the category label underneath (the walk-forward
+  // "-26.0%" used to print on top of "Year 2 (baseline rule)").
+  const padB = items.some((i) => i.value < 0) ? 56 : 30;
   if (items.length === 0) return null;
   const maxAbs = Math.max(...items.map((i) => Math.abs(i.value)), 0.01);
   const zeroY = padT + (H - padT - padB) / 2;
@@ -141,10 +160,10 @@ export function ReturnBars({
             <rect x={cx - barW / 2} y={yTop} width={barW} height={Math.max(h, 2)} rx={3} fill={color}>
               <title>{it.label}: {(it.value * 100).toFixed(1)}%</title>
             </rect>
-            <text x={cx} y={it.value >= 0 ? yTop - 6 : yTop + h + 14} textAnchor="middle" fontSize={12} fontWeight={700} fill={color}>
+            <text x={cx} y={it.value >= 0 ? yTop - 6 : yTop + h + 14} textAnchor="middle" fontSize={13} fontWeight={700} fill={color}>
               {(it.value * 100).toFixed(1)}%
             </text>
-            <text x={cx} y={H - 10} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.8}>
+            <text x={cx} y={H - 10} textAnchor="middle" fontSize={13} fill="currentColor" opacity={0.8}>
               {it.label}
             </text>
           </g>

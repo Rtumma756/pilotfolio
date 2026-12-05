@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Strategy Lab — backtest + analysis engine (client-side, bundled sample data)
-// Monthly engine, Nov 2024 – Nov 2026 (24 months). All results are
+// Monthly engine, Nov 2024 – Oct 2026 (24 months). All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------
 import { getCloses, N_MONTHS, STRATEGIES, Strategy, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";

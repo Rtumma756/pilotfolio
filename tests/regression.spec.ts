@@ -184,3 +184,124 @@ test("390px: no horizontal overflow on Home, Leaderboard, Today's signals", asyn
   expect(await overflow()).toBe(0);
   expect(errors).toEqual([]);
 });
+
+// --- Matter-dashboard benchmark (QUALITY-BAR.md rule 8, Dec 5, 2026) ------
+// Every chart label legible at 390px, every bar/segment value visible,
+// every figure derived from the engine (never a hard-coded showcase
+// number), smooth transitions. The Dec 5 audit found three fails; these
+// tests hold the fixes.
+
+async function svgTextProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const problems: string[] = [];
+    for (const svg of document.querySelectorAll("svg")) {
+      const sr = svg.getBoundingClientRect();
+      if (sr.width === 0) continue;
+      const texts = [...svg.querySelectorAll("text")]
+        .map((t) => {
+          const r = t.getBoundingClientRect();
+          return { t: (t.textContent ?? "").trim(), x0: r.x, x1: r.x + r.width, y0: r.y, y1: r.y + r.height };
+        })
+        .filter((x) => x.t);
+      for (const a of texts) {
+        if (a.x0 < sr.x - 1 || a.x1 > sr.x + sr.width + 1 || a.y0 < sr.y - 1 || a.y1 > sr.y + sr.height + 1) {
+          problems.push(`"${a.t}" outside its chart (${svg.getAttribute("aria-label") ?? "svg"})`);
+        }
+      }
+      for (let i = 0; i < texts.length; i++) {
+        for (let j = i + 1; j < texts.length; j++) {
+          const a = texts[i];
+          const b = texts[j];
+          if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 2 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 2) {
+            problems.push(`"${a.t}" overlaps "${b.t}" (${svg.getAttribute("aria-label") ?? "svg"})`);
+          }
+        }
+      }
+    }
+    return problems;
+  });
+}
+
+test("benchmark: equity-chart axis labels stay inside the chart at 390px", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  // History Lab equity curve: all three month labels present and inside.
+  await goView(page, "History Lab");
+  const main = page.locator("main");
+  for (const label of ["Oct 2024", "Oct 2025", "Oct 2026"]) {
+    await expect(main.locator("svg", { hasText: label }).first()).toBeVisible();
+  }
+  expect(await svgTextProblems(page)).toEqual([]);
+  // Paper replay curve and Rule builder curve: same bar.
+  await goView(page, "Paper account");
+  expect(await svgTextProblems(page)).toEqual([]);
+  await goView(page, "Rule builder");
+  expect(await svgTextProblems(page)).toEqual([]);
+  // Leaderboard strategy drawer: equity curve, same bar.
+  await goView(page, "Leaderboard");
+  await page.getByRole("button", { name: "Details" }).first().click();
+  expect(await svgTextProblems(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("benchmark: bar-chart values never collide with category labels at 390px", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await goView(page, "History Lab");
+  const main = page.locator("main");
+  // Walk-forward bars: negative year-2 values sit clear of their labels.
+  await expect(main).toContainText("Year 2 (baseline rule)");
+  await expect(main).toContainText("-26.0%");
+  // Time Machine bars: same check on the predicted-vs-actual chart.
+  await expect(main).toContainText("Predicted vs actual");
+  expect(await svgTextProblems(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("benchmark: Stress view names the selected strategy, not a hard-coded one", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/");
+  await goView(page, "History Lab");
+  const main = page.locator("main");
+  // Default is Growth Momentum — the sentence must name it.
+  await expect(main).toContainText("Growth Momentum lost");
+  // Switch strategy: the sentence must follow the selection.
+  await page.locator("main select").first().selectOption("tactical-rotation");
+  await expect(main).toContainText("Tactical Rotation lost");
+  await expect(main).not.toContainText("Growth Momentum lost");
+  expect(errors).toEqual([]);
+});
+
+test("benchmark: backtest window matches the data (ends Oct 2026, not Nov 2026)", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/");
+  await goView(page, "Leaderboard");
+  const main = page.locator("main");
+  await expect(main).toContainText("Nov 2024 – Oct 2026");
+  await expect(main).not.toContainText("Nov 2024 – Nov 2026");
+  // The replay slider's last month is Oct 2026 — the copy must agree.
+  await goView(page, "Paper account");
+  await expect(main).toContainText("Month: Oct 2026");
+  await expect(main).toContainText("Drag the slider through Nov 2024 – Oct 2026");
+  await expect(main).not.toContainText("Nov 2024 – Nov 2026");
+  expect(errors).toEqual([]);
+});
+
+test("390px: no horizontal overflow on Paper, History Lab, Rule builder, Learn", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const overflow = () =>
+    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await goView(page, "Paper account");
+  expect(await overflow()).toBe(0);
+  await goView(page, "History Lab");
+  expect(await overflow()).toBe(0);
+  await goView(page, "Rule builder");
+  expect(await overflow()).toBe(0);
+  await goView(page, "Learn & brokers");
+  expect(await overflow()).toBe(0);
+  expect(errors).toEqual([]);
+});

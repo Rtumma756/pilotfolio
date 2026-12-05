@@ -45,6 +45,20 @@ of the same remote — do not work there.
    Time Machine must not peek ahead; self-tuning validates on a
    separate untouched period and rolls back if out-of-sample falls
    while in-sample improves.
+8. **Matter-dashboard quality benchmark (user, Dec 5, 2026).**
+   The ChatGPT "Matter financial intelligence" dashboard is the bar
+   for every screen, dashboard, report and transition in this app
+   (see `~/workspace/docketca/DOCKETCA-MATTER-PAGE-REVIEW.md` and
+   `~/workspace/docketca/DOCKETCA-FINANCIAL-INTELLIGENCE.md`):
+   clean typography and hierarchy, generous spacing, restrained
+   colour (one accent + muted neutrals, colour never the only
+   signal), a visible value on every bar/segment, axes with units,
+   every label fully legible at 390px (no truncated labels, no
+   dropped chart labels, no clipped pills, no overflow), every
+   figure computed live from the underlying data (never hard-coded
+   showcase numbers), smooth transitions between screens and
+   states. A chart that drops a label or a table that clips a pill
+   fails the bar, wherever it appears.
 
 ## Proven good — with evidence
 
@@ -100,6 +114,34 @@ of the same remote — do not work there.
    scorecards, walk-forward decay flags, no-look-ahead Time Machine,
    self-tuning loop with overfitting rollback. In place since the
    Nov 28 build.
+10. **Matter-dashboard benchmark audit, Dec 5, 2026.**
+    Audit of all seven views at 390px and desktop (Playwright
+    screenshots + rendered-DOM label checks) found and fixed:
+    (a) equity-chart last x-axis label clipped ("Oct 20…") on
+    History Lab, Paper replay, Rule builder and the leaderboard
+    drawer — first/last labels now anchored to the axis ends,
+    peak/valley labels clamped inside the chart, viewBox narrowed
+    640→400 so axis type stays ~11px at 390px; (b) walk-forward and
+    Time Machine bar values collided with their category labels
+    ("-26.0%" printed on "Year 2 (baseline rule)") — bottom padding
+    now grows when a bar is negative, label type 11→13px;
+    (c) Stress view named "Growth Momentum" for every strategy —
+    it now names the selected strategy; (d) the stated backtest
+    window "Nov 2024 – Nov 2026" overstated the data by one month:
+    the generator makes 24 monthly returns from the Oct 2024 start,
+    so the last close is Oct 2026 (the chart itself said so) — all
+    copy now reads "Nov 2024 – Oct 2026", and the Rule builder's
+    month table now derives its labels from `MONTH_LABELS` instead
+    of a hard-coded list; (e) leaderboard "Data" card's hard-coded
+    "As of Nov 25, 2026" now uses `DATA_AS_OF`. Verified in the
+    audit: the "−19.7% NVDA exit" Stress-view claim matches the
+    rendered stop-events table (Dec 2025, NVDA, −19.7%). Tables on
+    Leaderboard / Today's signals / Paper / History Lab scroll
+    horizontally inside their cards at 390px — all content
+    reachable, zero page-level overflow; that pattern is accepted,
+    not a fail. Covered by 5 new benchmark tests in
+    `tests/regression.spec.ts` (13 tests) + `tests/genie.spec.ts`
+    (9 tests).
 
 ## Phone-test items (cannot be automated — never claim verified)
 
@@ -139,4 +181,9 @@ npm test
 its own production server on port 3100 (`playwright.config.ts`,
 `reuseExistingServer: true`) — port 3100, not the usual 3000, because
 sibling products' servers on this shared VM also use 3000 and the suite
-once silently ran against the wrong app.
+once silently ran against the wrong app. Note Dec 5, 2026: port 3100
+itself is now held by another app's server on the shared VM, so the
+local run used `playwright.config.audit.ts` (same tests, own server on
+port 37931 — verify the served title is Strategy Lab before trusting
+a run). `audit-visual.mjs` is the screenshot + label-overlap audit
+used for the Dec 5 benchmark pass; re-run it after any chart change.

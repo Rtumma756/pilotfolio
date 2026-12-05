@@ -9,6 +9,13 @@ import { backtest, COST_NOTE, perStock, selfTune, timeMachine, walkForward } fro
 import { Disclaimer, ModeNote, PremiumBadge, SectionTitle, Stat } from "./ui";
 import { DualBars, EquityChart, ProgressBar, ReturnBars } from "./charts";
 
+// Short month for the per-stock Peak → valley column ("Feb 25 → Feb 26"):
+// the full "February 2025 → February 2026" form forces the table wider
+// than a 390px viewport and the column off-screen.
+function shortMonth(label: string): string {
+  return label.replace(/20(\d\d)$/, "$1");
+}
+
 export default function Lab({ focusId }: { focusId?: string }) {
   const [strategyId, setStrategyId] = useState(focusId ?? "growth-momentum");
   const [tmMonth, setTmMonth] = useState(12); // Nov 2025 — a date with 6+ months of follow-up
@@ -48,7 +55,7 @@ export default function Lab({ focusId }: { focusId?: string }) {
     <div>
       <SectionTitle
         title="History Lab — 2-year testing"
-        sub="Every figure here is a hypothetical backtest on bundled sample closes (Nov 2024 – Nov 2026). Nothing here is a promise."
+        sub="Every figure here is a hypothetical backtest on bundled sample closes (Nov 2024 – Oct 2026). Nothing here is a promise."
       />
       <Disclaimer />
       <ModeNote />
@@ -126,7 +133,7 @@ export default function Lab({ focusId }: { focusId?: string }) {
             <text x="390" y="66" textAnchor="middle" fontSize="11" fontWeight="700" fill="#dc2626">Stop-out</text>
           </svg>
           <p className="mt-2 mb-2">
-            Growth Momentum lost <strong>{fmtPct(bt.total)}</strong> over two years with a{" "}
+            {strategy.name} lost <strong>{fmtPct(bt.total)}</strong> over two years with a{" "}
             <strong>{fmtPct(bt.maxDD)}</strong> drawdown — even though its {Math.round(strategy.rule.stopPct * 100)}%
             stop fired <strong>{bt.stopExits} times</strong>. Each trade was exited by the stop; the portfolio was not protected.
           </p>
@@ -208,7 +215,7 @@ export default function Lab({ focusId }: { focusId?: string }) {
                   <td className={`text-end ${r.total >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(r.total)}</td>
                   <td className="text-end text-danger">{fmtPct(r.maxDD)}</td>
                   <td className="text-end">{r.stopExits}</td>
-                  <td className="small">{MONTH_LABELS[r.peakMonth]} → {MONTH_LABELS[r.valleyMonth]}</td>
+                  <td className="small">{shortMonth(MONTH_LABELS[r.peakMonth])} → {shortMonth(MONTH_LABELS[r.valleyMonth])}</td>
                 </tr>
               ))}
             </tbody>
