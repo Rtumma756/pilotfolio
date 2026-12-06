@@ -96,7 +96,7 @@ async function stubTokenNotConfigured(page: Page) {
 }
 
 async function openGenie(page: Page) {
-  await page.goto("/");
+  await page.goto("/app");
   await page.getByTestId("genie-fab").click();
   await expect(page.getByTestId("genie-panel")).toBeVisible();
 }

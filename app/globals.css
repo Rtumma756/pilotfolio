@@ -587,3 +587,17 @@ svg {
   .genie-minimized .genie-panel { max-height: none; }
 }
 
+
+/* --- Landing hero entrance (W6): fade + slight rise, staggered per section.
+   Disabled entirely for reduced motion. Scoped to .hero-anim so no app
+   screen's motion changes. --- */
+.hero-anim { animation: hero-rise 0.45s ease both; }
+.hero-anim-1 { animation-delay: 0.08s; }
+.hero-anim-2 { animation-delay: 0.16s; }
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-anim { animation: none; }
+}

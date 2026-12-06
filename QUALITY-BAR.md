@@ -12,6 +12,21 @@ Live: https://pilotfolio.vercel.app
 Repo: `~/workspace/pilotfolio` (git remote `Rtumma756/pilotfolio`, HEAD
 `6dbc32c`). Note: `~/workspace/pilotfolio-vercel` is a stale Nov 29 copy
 of the same remote — do not work there.
+Deploy: git push (Git-linked Vercel project).
+
+## Landing page (front door, Dec 6, 2026)
+
+The root URL `/` is a landing page (pattern W6 in
+`~/workspace/design-templates/TEMPLATES.md`, Clario dashboard-visual hero,
+Saasbright proof rhythm): sticky nav with a Launch app CTA, hero
+("Six AI-model strategies. One paper portfolio.") with the top strategy's
+real backtest equity curve, a proof band, how-it-works in 3 steps, six
+short feature cards, the free note, and a closing CTA. The app itself
+lives at `/app`, one click away, unchanged. Every figure on the landing
+page derives from the same engine the app uses (`backtest()`,
+`worstDrawdown()`, `STRATEGIES`, `DATA_AS_OF`) — no hard-coded showcase
+numbers. Covered by `tests/hero.spec.ts` (4 tests), including a check
+that the landing page's worst-drawdown figure matches the leaderboard.
 
 ## Standing rules (never drop)
 
@@ -162,13 +177,17 @@ is the gate: no ship without green.
 
 - `tests/genie.spec.ts` — 9 tests: Genie Talk-only panel, token
   routes, Live Talk on a mocked transport, browser-voice fallback,
-  answers from real data, ephemeral Talk, 390px.
+  answers from real data, ephemeral Talk, 390px. Starts at `/app`.
 - `tests/regression.spec.ts` — quality-bar coverage: homepage 200 +
   disclaimers, all seven views reachable, all six strategies on the
   leaderboard with drawdown/vol/costs, signals honesty box with the
   worst-drawdown figure, $100k paper account + GTT, Personal mode
   default, 390px no-overflow on Home / Leaderboard / Today's signals,
-  no console errors on Home.
+  no console errors on Home. The app entry is `/app` (the landing page
+  owns `/`); the first test checks both `/` and `/app` serve 200.
+- `tests/hero.spec.ts` — 4 tests: landing content (hero, proof, 3 steps,
+  features, free note, closing CTA), Launch app CTA reaches `/app`,
+  landing proof figures agree with the app, 390px no-overflow.
 
 Run it (production build + Playwright, local):
 

@@ -1,37 +1,60 @@
-// Strategy Lab — app shell: sidebar navigation + topbar, responsive mobile-first.
-// Views: Home, Leaderboard, Today's signals, Paper account, History Lab, Rule builder,
-// Learn. Personal/Shared mode toggle + theme toggle in the topbar.
-"use client";
+// Strategy Lab — landing page (front door at "/").
+// Pattern W6 (~/workspace/design-templates/TEMPLATES.md) + Framer picks:
+// Clario (finance dashboard hero: headline + dashboard visual first) and
+// Saasbright (proof in a tight rhythm: visual, social proof, process,
+// numbers). The app itself lives at /app, one click away.
+//
+// Every figure on this page is derived from the same engine the app uses
+// (lib/engine.ts + lib/data.ts) — never hard-coded showcase numbers.
+// Backtests are hypothetical, on bundled sample closes Nov 2024 – Oct 2026.
+import Link from "next/link";
+import { STRATEGIES, DATA_AS_OF, fmtPct, fmtMoney } from "../lib/data";
+import { backtest, worstDrawdown } from "../lib/engine";
 
-import React, { useMemo, useState } from "react";
-import Leaderboard from "../components/Leaderboard";
-import Signals from "../components/Signals";
-import Paper from "../components/Paper";
-import Lab from "../components/Lab";
-import Builder from "../components/Builder";
-import Learn from "../components/Learn";
-import Genie from "../components/Genie";
-import { Carousel, ModeToggle, ThemeToggle } from "../components/ui";
-import { DATA_AS_OF } from "../lib/data";
-import { buildGenieContext } from "../lib/genie";
-import { usePaper } from "../lib/store";
+// --- Derived proof figures (single source of truth) -------------------------
+const RESULTS = STRATEGIES.map((s) => ({ s, bt: backtest(s.rule) }));
+const TOP = RESULTS.reduce((a, b) => (b.bt.total > a.bt.total ? b : a));
+const WORST = worstDrawdown();
+const FREE_COUNT = STRATEGIES.filter((s) => s.tier === "free").length;
 
-type View = "home" | "leaderboard" | "signals" | "paper" | "lab" | "builder" | "learn";
+// Equity curve of the top strategy, as a small dashboard visual (Clario:
+// the dashboard mockup is the hero visual). Points from the backtest curve.
+function CurveVisual() {
+  const curve = TOP.bt.curve; // 25 points, starts at 100
+  const W = 560;
+  const H = 150;
+  const min = Math.min(...curve);
+  const max = Math.max(...curve);
+  const pad = (max - min) * 0.15 || 1;
+  const lo = min - pad;
+  const hi = max + pad;
+  const x = (i: number) => (i / (curve.length - 1)) * W;
+  const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
+  const pts = curve.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const end = curve[curve.length - 1];
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H + 28}`}
+      className="w-100"
+      style={{ height: "auto", display: "block" }}
+      role="img"
+      aria-label={`${TOP.s.name} hypothetical equity curve, ${fmtPct(TOP.bt.total)} over two years`}
+    >
+      <polyline points={pts} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx={x(0)} cy={y(curve[0])} r="4" fill="#2563eb" stroke="#fff" strokeWidth="1.5" />
+      <circle cx={x(curve.length - 1)} cy={y(end)} r="4" fill="#16a34a" stroke="#fff" strokeWidth="1.5" />
+      <text x={x(0)} y={H + 20} fontSize="12" fontWeight="700" fill="currentColor">100 · start</text>
+      <text x={x(curve.length - 1)} y={H + 20} textAnchor="end" fontSize="12" fontWeight="700" fill="#16a34a">
+        {end.toFixed(1)} · end
+      </text>
+    </svg>
+  );
+}
 
-const NAV: { id: View; label: string; hint: string }[] = [
-  { id: "home", label: "Home", hint: "Start here" },
-  { id: "leaderboard", label: "Leaderboard", hint: "6 strategies ranked" },
-  { id: "signals", label: "Today's signals", hint: "What the rules say now" },
-  { id: "paper", label: "Paper account", hint: "$100k virtual · GTT orders" },
-  { id: "lab", label: "History Lab", hint: "2-year backtests & stress" },
-  { id: "builder", label: "Rule builder", hint: "Build your own rule" },
-  { id: "learn", label: "Learn & brokers", hint: "Plain-language lessons" },
-];
-
-// Three steps, one at a time — each with a small diagram, not a paragraph.
-const HOME_STEPS = [
+const STEPS = [
   {
-    title: "1 · Pick a strategy",
+    n: "1",
+    title: "Pick a strategy",
     line: "Six AI-model strategies, ranked by their 2-year backtest.",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Bars ranking three strategies, best first">
@@ -45,7 +68,8 @@ const HOME_STEPS = [
     ),
   },
   {
-    title: "2 · See today's signals",
+    n: "2",
+    title: "See today's signals",
     line: "Each pick shows entry, stop and target — nothing to guess.",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Entry, stop and target levels on a rising price line">
@@ -60,10 +84,11 @@ const HOME_STEPS = [
     ),
   },
   {
-    title: "3 · Practise paper-only",
+    n: "3",
+    title: "Practise paper-only",
     line: "$100,000 virtual. GTT orders and baskets — no real money.",
     visual: (
-      <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Paper account growing from 100 thousand virtual dollars">
+      <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Paper account with 100 thousand virtual dollars">
         <rect x="30" y="10" width="140" height="44" rx="8" fill="none" stroke="#2563eb" strokeWidth="2" />
         <text x="100" y="30" textAnchor="middle" fontSize="13" fontWeight="700" fill="#2563eb">$100,000</text>
         <text x="100" y="46" textAnchor="middle" fontSize="11" fill="currentColor" opacity="0.7">virtual · paper-only</text>
@@ -72,169 +97,186 @@ const HOME_STEPS = [
   },
 ];
 
-function HomeView({ onStart }: { onStart: () => void }) {
-  const [step, setStep] = useState(0);
-  const s = HOME_STEPS[step];
+const FEATURES = [
+  {
+    title: "Six strategies, ranked",
+    line: "AI-model strategies on one leaderboard, best backtest first.",
+    icon: (
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
+    ),
+  },
+  {
+    title: "Today's signals",
+    line: "What the rules say now — entry, stop, target, per strategy.",
+    icon: (
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#2563eb" strokeWidth="2" fill="none" /><path d="M12 7v5l3 3" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
+    ),
+  },
+  {
+    title: "$100k paper account",
+    line: "One-tap paper trades, basket previews, GTT target + stop.",
+    icon: (
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" stroke="#2563eb" strokeWidth="2" fill="none" /><path d="M3 10h18M7 15h4" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" /></svg>
+    ),
+  },
+  {
+    title: "History Lab",
+    line: "2-year backtests, Time Machine, self-tuning — no look-ahead.",
+    icon: (
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /><path d="M12 7v5l3 3" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
+    ),
+  },
+  {
+    title: "Rule builder",
+    line: "Build your own rule, no code — then backtest it the same way.",
+    icon: (
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" /></svg>
+    ),
+  },
+  {
+    title: "Learn, in plain language",
+    line: "Short lessons plus a broker-fit guide. No jargon, no advice.",
+    icon: (
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h13" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
+    ),
+  },
+];
+
+export default function Landing() {
   return (
     <div>
-      {/* Mobile-only photo band: the same /growth-bg.jpg, unwashed, so the
-          photo is actually visible on phones (solid panels cover the page
-          background on narrow screens). No text sits on it, so no scrim.
-          Hidden on desktop by CSS; see .pf-photo-band in globals.css. */}
-      <div className="pf-photo-band no-print" aria-hidden="true" />
-      <div className="text-center py-4 py-lg-5">
-        <h1 className="h2 mb-2">Build your portfolio, on paper first.</h1>
-        <p className="lead mb-3">Six AI-model strategies, ranked and backtested — practise with $100,000 of virtual money.</p>
-        <p className="text-muted mb-4">Pick a strategy, check today&apos;s signals, paper-trade it. No real money, no broker.</p>
-        <button type="button" className="btn btn-primary btn-lg" onClick={onStart}>
-          Get started
-        </button>
-        <p className="small text-muted mt-3 mb-0">Signals only — never investment advice. Paper trading only; no live orders.</p>
-      </div>
-      <div className="card mx-auto" style={{ maxWidth: 560 }}>
-        <div className="card-body">
-          <Carousel index={step} count={HOME_STEPS.length} onChange={setStep} label="How it works">
-            <h2 className="h5 text-center mb-1">{s.title}</h2>
-            {s.visual}
-            <p className="text-center text-muted small mb-0 mt-2">{s.line}</p>
-          </Carousel>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function Home() {
-  const [view, setView] = useState<View>("home");
-  const [labFocus, setLabFocus] = useState<string | undefined>(undefined);
-  const paper = usePaper();
-  // Genie reads the app's own live data: strategy backtests, today's
-  // signals, paper account, GTT orders. Recomputed when paper state
-  // changes; backtests come from the same engine the Leaderboard uses.
-  const genieCtx = useMemo(
-    () => buildGenieContext(paper.state),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [paper.state],
-  );
-
-  const openLab = (target: string) => {
-    const id = target.replace("lab-", "");
-    setLabFocus(id);
-    setView("lab");
-  };
-
-  const go = (v: View) => {
-    if (v !== "lab") setLabFocus(undefined);
-    setView(v);
-  };
-
-  return (
-    <div>
-      {/* Sidebar — desktop */}
-      <aside className="app-sidebar d-none d-lg-flex flex-column p-3 no-print" aria-label="Main navigation">
-        <div className="mb-4">
-          <div className="fs-4 fw-bold">Strategy Lab</div>
-          <div className="small" style={{ color: "rgba(255,255,255,0.75)" }}>
-            DIY portfolio management · paper-only
+      {/* Sticky nav (W6): logo, links, one CTA */}
+      <nav className="navbar sticky-top bg-body border-bottom" aria-label="Landing">
+        <div className="container">
+          <span className="navbar-brand fw-bold">Strategy Lab</span>
+          <div className="d-none d-md-flex gap-3 small">
+            <a className="nav-link" href="#how">How it works</a>
+            <a className="nav-link" href="#features">Features</a>
+            <a className="nav-link" href="#free">Free</a>
           </div>
+          <Link href="/app" className="btn btn-primary btn-sm">Launch app</Link>
         </div>
-        <nav className="nav flex-column gap-1" aria-label="Sections">
-          {NAV.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              className={`nav-link text-start ${view === n.id ? "active" : ""}`}
-              aria-current={view === n.id ? "page" : undefined}
-              onClick={() => go(n.id)}
-            >
-              <span className="d-block">{n.label}</span>
-              <span className="d-block small" style={{ opacity: 0.75 }}>{n.hint}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="mt-auto pt-4 small" style={{ color: "rgba(255,255,255,0.75)" }}>
-          <div>Data as of {DATA_AS_OF}</div>
-          <div>Daily refresh 06:30 ET</div>
-          <div className="mt-2">Paper-only. No live orders, no broker connected. Not investment advice.</div>
-        </div>
-      </aside>
+      </nav>
 
-      <div className="app-main">
-        {/* Topbar */}
-        <nav className="app-topbar navbar sticky-top bg-body border-bottom no-print" aria-label="Top bar">
-          <div className="container-fluid">
-            <span className="navbar-brand d-lg-none">Strategy Lab</span>
-            <span className="navbar-text d-none d-lg-inline small text-muted">
-              {NAV.find((n) => n.id === view)?.label} — {NAV.find((n) => n.id === view)?.hint}
-            </span>
-            <div className="ms-auto d-flex align-items-center gap-2">
-              <span className="badge text-bg-light border d-none d-md-inline">Data as of {DATA_AS_OF}</span>
-              <ThemeToggle />
-              <ModeToggle />
+      <main className="container pb-4">
+        {/* Hero (W6 + Clario): headline + one-line value + dual CTA + dashboard visual */}
+        <section className="text-center py-4 py-lg-5 hero-anim">
+          <p><span className="badge text-bg-light border">Free · Paper-only · Not investment advice</span></p>
+          <h1 className="display-6 fw-bold mb-2">Six AI-model strategies. One paper portfolio.</h1>
+          <p className="lead mb-3 mx-auto" style={{ maxWidth: 640 }}>
+            Strategy Lab ranks six AI-model strategies on 2-year backtests — then lets you
+            practise them with $100,000 of virtual money. No real money, no broker.
+          </p>
+          <div className="d-flex flex-column flex-sm-row gap-2 justify-content-center">
+            <Link href="/app" className="btn btn-primary btn-lg">Launch app</Link>
+            <a href="#how" className="btn btn-outline-secondary btn-lg">See how it works</a>
+          </div>
+          <p className="small text-muted mt-3 mb-0">Signals only — never investment advice. Paper trading only; no live orders.</p>
+        </section>
+
+        {/* Dashboard visual: top strategy's real backtest curve + proof stats */}
+        <section className="card mx-auto mb-4 hero-anim hero-anim-1" style={{ maxWidth: 720 }} aria-label="Top strategy backtest">
+          <div className="card-body">
+            <div className="d-flex flex-wrap justify-content-between gap-2 mb-1">
+              <h2 className="h6 mb-0">Top backtest — {TOP.s.name}</h2>
+              <span className="badge text-bg-success">{fmtPct(TOP.bt.total)} over 2 years</span>
             </div>
+            <p className="small text-muted mb-2">Hypothetical backtest on bundled sample closes, Nov 2024 – Oct 2026.</p>
+            <CurveVisual />
           </div>
-        </nav>
+        </section>
 
-        <div className="container-fluid">
-          {/* Mobile nav — horizontal pills */}
-          <div className="d-lg-none mt-3 mb-3 no-print" role="navigation" aria-label="Sections">
-            <div className="d-flex gap-2 overflow-auto pb-1">
-              {NAV.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  className={`btn btn-sm text-nowrap ${view === n.id ? "btn-primary" : "btn-outline-secondary"}`}
-                  onClick={() => go(n.id)}
-                >
-                  {n.label}
-                </button>
-              ))}
-            </div>
+        {/* Proof band (Saasbright rhythm): numbers, all derived */}
+        <section className="row g-2 text-center mb-5 hero-anim hero-anim-2" aria-label="At a glance">
+          <div className="col-6 col-md-3">
+            <div className="card h-100"><div className="card-body py-3">
+              <div className="h4 mb-0">{STRATEGIES.length}</div>
+              <div className="small text-muted">AI-model strategies</div>
+            </div></div>
           </div>
+          <div className="col-6 col-md-3">
+            <div className="card h-100"><div className="card-body py-3">
+              <div className="h4 mb-0">{fmtPct(TOP.bt.total)}</div>
+              <div className="small text-muted">Top 2-year backtest · {TOP.s.name}</div>
+            </div></div>
+          </div>
+          <div className="col-6 col-md-3">
+            <div className="card h-100"><div className="card-body py-3">
+              <div className="h4 mb-0">{fmtPct(WORST.bt.maxDD)}</div>
+              <div className="small text-muted">Worst drawdown · {WORST.s.name}</div>
+            </div></div>
+          </div>
+          <div className="col-6 col-md-3">
+            <div className="card h-100"><div className="card-body py-3">
+              <div className="h4 mb-0">{fmtMoney(100000)}</div>
+              <div className="small text-muted">Virtual paper account</div>
+            </div></div>
+          </div>
+        </section>
 
-          <main className="pb-4 pt-3">
-            {view === "home" && <HomeView onStart={() => go("leaderboard")} />}
-            {view === "leaderboard" && <Leaderboard onOpen={openLab} onSignals={() => go("signals")} />}
-            {view === "signals" && <Signals />}
-            {view === "paper" && <Paper />}
-            {view === "lab" && <Lab key={labFocus ?? "default"} focusId={labFocus} />}
-            {view === "builder" && <Builder />}
-            {view === "learn" && <Learn />}
-          </main>
+        {/* How it works in 3 steps */}
+        <section id="how" className="mb-5 hero-anim">
+          <h2 className="h4 text-center mb-1">How it works</h2>
+          <p className="text-center text-muted mb-3">Three steps. No real money at any of them.</p>
+          <div className="row g-3">
+            {STEPS.map((s) => (
+              <div className="col-12 col-md-4" key={s.n}>
+                <div className="card h-100">
+                  <div className="card-body text-center">
+                    <span className="badge text-bg-primary mb-2">Step {s.n}</span>
+                    <h3 className="h5 mb-1">{s.title}</h3>
+                    {s.visual}
+                    <p className="text-muted small mb-0 mt-2">{s.line}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
-          <footer className="border-top pt-3 pb-4 small text-muted">
-            <p className="mb-1">
-              <strong>Strategy Lab</strong> is a facilitator tool — not investment advice.
-              Signals only, paper-only; no live orders are placed and no broker is connected.
+        {/* Key features: short cards, visuals over paragraphs */}
+        <section id="features" className="mb-5 hero-anim">
+          <h2 className="h4 text-center mb-3">What you get</h2>
+          <div className="row g-3">
+            {FEATURES.map((f) => (
+              <div className="col-12 col-md-4" key={f.title}>
+                <div className="card h-100">
+                  <div className="card-body">
+                    {f.icon}
+                    <h3 className="h6 mt-2 mb-1">{f.title}</h3>
+                    <p className="text-muted small mb-0">{f.line}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Free note */}
+        <section id="free" className="card mb-5 hero-anim" aria-label="Free">
+          <div className="card-body text-center py-4">
+            <h2 className="h4 mb-1">Free today</h2>
+            <p className="mb-0 text-muted">
+              All six strategies are free today — {FREE_COUNT} free and {STRATEGIES.length - FREE_COUNT} premium-flagged
+              for a later freemium switch. No paywall, no billing, no broker, no paid APIs.
             </p>
-            <details>
-              <summary style={{ cursor: "pointer" }} className="fw-bold">Full disclosure</summary>
-              <p className="mb-1 mt-2">
-                It shows pre-computed, impersonal strategy rules and paper-trading simulations on
-                bundled sample data (Nov 2024 – Oct 2026). It is not a recommendation to buy, sell
-                or hold any security, and hypothetical past performance does not guarantee future
-                results. All trading is paper-only with virtual money.
-              </p>
-              <p className="mb-1">
-                Free strategies are free; premium strategies are flagged for a later freemium switch
-                and are free today. Model names (GPT-6.2 Astra, Claude Fable 5.2, Gemini, Groq
-                GPT-OSS, DeepSeek, Mistral, Grok, Perplexity Sonar, Cohere) refer to the published
-                model panels behind each strategy — no live model calls are made from this app, and
-                provider terms (including Anthropic&apos;s human-review requirement for personalised
-                recommendations) mean personalised advice is out of scope by design.
-              </p>
-              <p className="mb-0">
-                Data: bundled sample closes, as of {DATA_AS_OF}. ANT (Anthropic, IPO Nov 19, 2026)
-                is shown separately — insufficient history for a 2-year backtest. Prices, unlock
-                dates and model prices change fast; verify on the vendor page before relying on
-                any figure.
-              </p>
-            </details>
-          </footer>
-        </div>
-      </div>
+          </div>
+        </section>
 
-      <Genie ctx={genieCtx} />
+        {/* Closing CTA */}
+        <section className="text-center py-4 hero-anim">
+          <h2 className="h4 mb-2">Practise first. Decide with evidence.</h2>
+          <p className="text-muted mb-3">Open the app and pick a strategy — it takes a minute.</p>
+          <Link href="/app" className="btn btn-primary btn-lg">Open Strategy Lab</Link>
+        </section>
+      </main>
+
+      <footer className="border-top py-4 small text-muted">
+        <div className="container">
+          <p className="mb-1"><strong>Strategy Lab</strong> is a facilitator tool — not investment advice. Signals only, paper-only; no live orders are placed and no broker is connected.</p>
+          <p className="mb-0">Hypothetical backtests on bundled sample closes (Nov 2024 – Oct 2026), not a live feed and not real market data. Data as of {DATA_AS_OF}. Past performance does not guarantee future results.</p>
+        </div>
+      </footer>
     </div>
   );
 }

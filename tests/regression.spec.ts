@@ -52,10 +52,13 @@ async function goView(page: Page, name: string) {
 }
 
 test("homepage serves 200 with Strategy Lab heading and disclaimers", async ({ page, request }) => {
+  // The app now lives at /app behind the landing page at "/": both serve 200.
   const res = await request.get("/");
   expect(res.status()).toBe(200);
+  const appRes = await request.get("/app");
+  expect(appRes.status()).toBe(200);
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   // The "Strategy Lab" heading, refresh stamp and paper-only line live
   // in the topbar, and the full disclosure in the footer (both outside
   // <main>); the 3-step intro is what <main> holds on Home.
@@ -70,7 +73,7 @@ test("homepage serves 200 with Strategy Lab heading and disclaimers", async ({ p
 
 test("all seven views are reachable from the nav", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "Leaderboard");
   await expect(page.locator("main")).toContainText("Strategy leaderboard");
   await goView(page, "Today's signals");
@@ -90,7 +93,7 @@ test("all seven views are reachable from the nav", async ({ page }) => {
 
 test("leaderboard shows all six strategies with drawdown, volatility, costs", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "Leaderboard");
   const main = page.locator("main");
   for (const name of STRATEGIES) {
@@ -108,7 +111,7 @@ test("leaderboard shows all six strategies with drawdown, volatility, costs", as
 
 test("signals honesty box shows the worst-drawdown figure, not just the line", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "Today's signals");
   const main = page.locator("main");
   await expect(main).toContainText("Loss-limit honesty");
@@ -127,7 +130,7 @@ test("signals honesty box shows the worst-drawdown figure, not just the line", a
 
 test("paper account is virtual $100k with GTT orders and no live-order path", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "Paper account");
   const main = page.locator("main");
   await expect(main).toContainText("Paper account — virtual $100,000");
@@ -147,7 +150,7 @@ test("paper account is virtual $100k with GTT orders and no live-order path", as
 
 test("Personal mode is the default and still paper-only, still not advice", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   // The Personal/Shared toggle lives in the topbar; the ModeNote
   // sentence renders inside the views (Leaderboard, Signals, Paper),
   // not on Home — so check both where they actually appear.
@@ -163,7 +166,7 @@ test("Personal mode is the default and still paper-only, still not advice", asyn
 
 test("History Lab labels backtests hypothetical and keeps the stress view", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "History Lab");
   const main = page.locator("main");
   await expect(main).toContainText("hypothetical backtest");
@@ -174,7 +177,7 @@ test("History Lab labels backtests hypothetical and keeps the stress view", asyn
 test("390px: no horizontal overflow on Home, Leaderboard, Today's signals", async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/app");
   const overflow = () =>
     page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBe(0);
@@ -225,7 +228,7 @@ async function svgTextProblems(page: Page): Promise<string[]> {
 test("benchmark: equity-chart axis labels stay inside the chart at 390px", async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/app");
   // History Lab equity curve: all three month labels present and inside.
   await goView(page, "History Lab");
   const main = page.locator("main");
@@ -248,7 +251,7 @@ test("benchmark: equity-chart axis labels stay inside the chart at 390px", async
 test("benchmark: bar-chart values never collide with category labels at 390px", async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "History Lab");
   const main = page.locator("main");
   // Walk-forward bars: negative year-2 values sit clear of their labels.
@@ -262,7 +265,7 @@ test("benchmark: bar-chart values never collide with category labels at 390px", 
 
 test("benchmark: Stress view names the selected strategy, not a hard-coded one", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "History Lab");
   const main = page.locator("main");
   // Default is Growth Momentum — the sentence must name it.
@@ -276,7 +279,7 @@ test("benchmark: Stress view names the selected strategy, not a hard-coded one",
 
 test("benchmark: backtest window matches the data (ends Oct 2026, not Nov 2026)", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/app");
   await goView(page, "Leaderboard");
   const main = page.locator("main");
   await expect(main).toContainText("Nov 2024 – Oct 2026");
@@ -292,7 +295,7 @@ test("benchmark: backtest window matches the data (ends Oct 2026, not Nov 2026)"
 test("390px: no horizontal overflow on Paper, History Lab, Rule builder, Learn", async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/app");
   const overflow = () =>
     page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await goView(page, "Paper account");
