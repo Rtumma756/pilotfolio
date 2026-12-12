@@ -299,3 +299,57 @@ test("390px: no horizontal overflow, no console errors", async ({ page }) => {
   await expect(page.getByTestId("genie-panel")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("gemini-4-live primary falls back seamlessly to gemini-3.8-live; token model allowlist", async ({ page, request }) => {
+  // Server lock: a non-allowlisted model is refused before any key use;
+  // the primary passes the allowlist (503 here = no key in this env).
+  const bad = await request.post("/api/genie-live-token", { data: { model: "gemini-9-paid" } });
+  expect(bad.status()).toBe(400);
+  const good = await request.post("/api/genie-live-token", { data: { model: "gemini-4-live" } });
+  expect([200, 429, 502, 503]).toContain(good.status());
+
+  const tokenModels: string[] = [];
+  await page.route("/api/genie-live-token", async (route) => {
+    const req = route.request();
+    if (req.method() === "GET") {
+      await route.fulfill({ status: 200, json: { configured: true } });
+    } else {
+      tokenModels.push((req.postDataJSON() as { model?: string }).model ?? "");
+      await route.fulfill({ status: 200, json: { token: "test-token" } });
+    }
+  });
+  await page.addInitScript(`
+    window.__GENIE_MODELS__ = [];
+    window.__GENIE_CONFIGS__ = [];
+    window.__GENIE_LIVE_TEST__ = {
+      connect: async ({ model, config, callbacks }) => {
+        window.__GENIE_MODELS__.push(model);
+        window.__GENIE_CONFIGS__.push(JSON.parse(JSON.stringify(config, (k, v) => k === "tools" || k === "systemInstruction" ? undefined : v)));
+        const first = window.__GENIE_MODELS__.length === 1;
+        setTimeout(() => {
+          if (first) { callbacks.onclose(); } // primary dies before setup
+          else { callbacks.onopen(); callbacks.onmessage({ setupComplete: true }); }
+        }, 50);
+        return { sendRealtimeInput() {}, sendClientContent() {}, sendToolResponse() {}, sendContextUpdate() {}, close() {} };
+      },
+    };
+  `);
+  await openGenie(page);
+  await page.waitForFunction(
+    () => (window as unknown as { __GENIE_MODELS__: string[] }).__GENIE_MODELS__.length === 2,
+  );
+  const seen = await page.evaluate(() => ({
+    models: (window as unknown as { __GENIE_MODELS__: string[] }).__GENIE_MODELS__,
+    configs: (window as unknown as { __GENIE_CONFIGS__: Array<Record<string, unknown>> }).__GENIE_CONFIGS__,
+  }));
+  expect(seen.models).toEqual(["gemini-4-live", "gemini-3.8-live"]);
+  expect(tokenModels).toEqual(["gemini-4-live", "gemini-3.8-live"]);
+  expect(seen.configs[0].thinkingConfig).toEqual({ thinkingLevel: "MINIMAL" });
+  expect(seen.configs[1].thinkingConfig).toBeUndefined();
+  for (const c of seen.configs) {
+    expect(c.speechConfig).toEqual({
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+    });
+  }
+  await expect(page.getByTestId("genie-voice-path")).toHaveText("Live voice (Gemini)");
+});
