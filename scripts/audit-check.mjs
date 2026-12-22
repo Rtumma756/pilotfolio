@@ -311,6 +311,16 @@ check("Genie Listening only when mic live (starting state, onstart, setupComplet
   read("lib/genie-live.ts").includes('this.setState("connecting")') &&
   !/onopen: \(\) => \{[^}]*setState\("listening"\)/.test(read("lib/genie-live.ts")));
 
+// 9. Escape on the Genie consent gate declines like "Not now".
+check("Genie consent Escape declines (gate-scoped, drawer/modal stand-down, focus to opener)",
+  read("components/Genie.tsx").includes('if (!open || talkActive || minimized) return;') &&
+  read("components/Genie.tsx").includes('document.querySelector(".pf-modal-overlay, .pf-drawer-overlay")') &&
+  read("components/Genie.tsx").includes("onClick={declineConsent}") &&
+  read("components/Genie.tsx").includes("fabRef.current?.focus()"));
+check("consent Escape regression test present (no mic/Live, focus, live+drawer unbroken)",
+  read("tests/genie.spec.ts").includes("Escape declines like Not now") &&
+  read("tests/genie.spec.ts").includes("__MIC_CALLS__"));
+
 // --- Logic guard: scoring/backtest inputs unchanged ---------------------------
 // UAT round touched lib/data.ts copy + additive mom12 display field only.
 // Strategy rules, seed and store must be byte-identical in substance.

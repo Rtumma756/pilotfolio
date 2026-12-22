@@ -9,7 +9,10 @@
  * disclosure; the mic / Live session starts only when the user taps
  * "I agree — start talking" (that tap is also the iOS user gesture
  * recognition/Live start requires). Consent is asked again for every
- * session — ending a call returns to the consent screen.
+ * session — ending a call returns to the consent screen. Escape on
+ * the consent gate declines exactly like "Not now" (no mic start, no
+ * consent recorded, focus back to the opener); Escape during a live
+ * Talk session is a no-op.
  *
  * Voice path: Gemini Live first (lib/genie-live.ts, free tier,
  * ephemeral token from /api/genie-live-token — the key never reaches
@@ -242,6 +245,11 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
   const stickyNoteRef = useRef(false);
   const idRef = useRef(1);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  /** The floating "Talk to Genie" opener. It unmounts while the panel
+   * is open, so declining the consent gate (Escape / "Not now") flags
+   * focus to return to it once it remounts. */
+  const fabRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFabFocusRef = useRef(false);
 
   // Warm the TTS voice list (client-only; keeps the server prerender
   // and the first client render in agreement).
@@ -920,6 +928,42 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     onOpenChange?.(false);
   }
 
+  /** Decline the consent gate ("Not now" or Escape): close without
+   * starting the mic/Live session and without recording any consent
+   * (none is stored anywhere — consent is re-asked every session),
+   * and return focus to the "Talk to Genie" opener. */
+  function declineConsent() {
+    restoreFabFocusRef.current = true;
+    closePanel();
+  }
+
+  // Escape on the consent gate = "Not now". Scoped to the gate only
+  // (panel open, no Talk session live, not minimized): Escape during
+  // a live Talk session keeps its previous behaviour (no-op — End
+  // call ends the session), and a modal/drawer open above the panel
+  // owns Escape via its focus trap, so this handler stands down
+  // while one is present instead of closing both.
+  useEffect(() => {
+    if (!open || talkActive || minimized) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector(".pf-modal-overlay, .pf-drawer-overlay")) return;
+      e.preventDefault();
+      declineConsent();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, talkActive, minimized]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Focus returns to the opener after a consent decline: the FAB
+  // remounts when the panel closes, so focus it once it is back.
+  useEffect(() => {
+    if (!open && restoreFabFocusRef.current) {
+      restoreFabFocusRef.current = false;
+      fabRef.current?.focus();
+    }
+  }, [open]);
+
   const talkNoteText = talkNote ? TALK_NOTE_TEXT[talkNote] : "";
   // When the mic is denied, the status must say so — it must never
   // keep saying "Listening…" while the note says otherwise.
@@ -947,6 +991,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
       {!open && (
         <button
           type="button"
+          ref={fabRef}
           className="genie-fab no-print"
           onClick={openPanel}
           aria-label="Talk to Genie"
@@ -1015,7 +1060,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
                   <button
                     type="button"
                     className="btn btn-outline-secondary w-100 mt-2"
-                    onClick={closePanel}
+                    onClick={declineConsent}
                     data-testid="genie-consent-decline"
                   >
                     Not now

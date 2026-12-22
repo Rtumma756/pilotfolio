@@ -220,6 +220,80 @@ test("consent gate: no mic/Live before agree; decline closes; agree starts", asy
   expect(errors).toEqual([]);
 });
 
+test("consent gate: Escape declines like Not now (no mic/Live, focus to opener); live/drawer Escape unbroken", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(LIVE_MOCK_INIT);
+  // Count real mic starts: Escape must never reach getUserMedia.
+  await page.addInitScript(`
+    window.__MIC_CALLS__ = 0;
+    const md = navigator.mediaDevices;
+    if (md && md.getUserMedia) {
+      const orig = md.getUserMedia.bind(md);
+      md.getUserMedia = (...args) => { window.__MIC_CALLS__++; return orig(...args); };
+    }
+  `);
+  let tokenRequests = 0;
+  await page.route("/api/genie-live-token", async (route) => {
+    tokenRequests++;
+    if (route.request().method() === "GET") {
+      await route.fulfill({ status: 200, json: { configured: true } });
+    } else {
+      await route.fulfill({ status: 200, json: { token: "test-token" } });
+    }
+  });
+  const micCalls = () =>
+    page.evaluate(() => (window as unknown as { __MIC_CALLS__: number }).__MIC_CALLS__);
+
+  await page.goto("/app");
+  await page.getByTestId("genie-fab").click();
+  await expect(page.getByTestId("genie-consent")).toBeVisible();
+  // Keyboard user inside the gate presses Escape: same as "Not now".
+  await page.getByTestId("genie-start-talk").focus();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("genie-panel")).toHaveCount(0);
+  await expect(page.getByTestId("genie-fab")).toBeVisible();
+  await expect(page.getByTestId("genie-fab")).toBeFocused();
+  // Nothing started and no consent was granted/recorded.
+  expect(await micCalls()).toBe(0);
+  expect(tokenRequests).toBe(0);
+  expect(
+    await page.evaluate(() => (window as unknown as { __GENIE_MOCK__?: unknown }).__GENIE_MOCK__),
+  ).toBeUndefined();
+
+  // Reopen: consent is asked again (Escape granted nothing). Agree,
+  // then Escape during the live session must NOT end/close it.
+  await page.getByTestId("genie-fab").click();
+  await expect(page.getByTestId("genie-consent")).toBeVisible();
+  await page.getByTestId("genie-start-talk").click();
+  await expect(page.getByTestId("genie-voice-path")).toHaveText("Live voice (Gemini)");
+  await page.waitForFunction(() => (window as unknown as { __GENIE_MOCK__?: unknown }).__GENIE_MOCK__);
+  expect(await micCalls()).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("genie-panel")).toBeVisible();
+  await expect(page.getByTestId("genie-end")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __GENIE_MOCK__: { closed: boolean } }).__GENIE_MOCK__.closed,
+    ),
+  ).toBe(false);
+  // End returns to the consent gate.
+  await page.getByTestId("genie-end").click();
+  await expect(page.getByTestId("genie-consent")).toBeVisible();
+
+  // A drawer open above the consent gate owns Escape: first Escape
+  // closes only the drawer, second Escape declines the consent gate.
+  await page.getByRole("link", { name: "Leaderboard" }).first().click();
+  await page.getByRole("button", { name: "Details" }).first().click();
+  await expect(page.locator(".pf-drawer")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".pf-drawer")).toHaveCount(0);
+  await expect(page.getByTestId("genie-consent")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("genie-panel")).toHaveCount(0);
+  await expect(page.getByTestId("genie-fab")).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test("Live Talk starts on the mocked transport with free-tier note", async ({ page }) => {
   const errors = collectErrors(page);
   await page.addInitScript(LIVE_MOCK_INIT);
