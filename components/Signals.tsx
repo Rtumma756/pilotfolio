@@ -127,15 +127,16 @@ export default function Signals() {
                         <button className="btn btn-sm btn-primary me-1" onClick={() => buySignal(sig)}>
                           Paper buy
                         </button>
-                        <input
-                          type="checkbox"
-                          className="form-check-input"
-                          title="Add to basket"
-                          aria-label={`Add ${sig.sym} to basket`}
-                          checked={!!basket[key]}
-                          onChange={() => toggleBasket(key, sig.sym)}
-                        />{" "}
-                        <span className="small">Basket</span>
+                        <label className="pf-check-target" title="Add to basket">
+                          <input
+                            type="checkbox"
+                            className="form-check-input"
+                            aria-label={`Add ${sig.sym} to basket`}
+                            checked={!!basket[key]}
+                            onChange={() => toggleBasket(key, sig.sym)}
+                          />
+                          <span className="small">Basket</span>
+                        </label>
                       </td>
                     </tr>
                   );

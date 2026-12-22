@@ -75,6 +75,11 @@ function HomeView({ onStart }: { onStart: () => void }) {
   return (
     <div>
       <div className="text-center py-4 py-lg-5">
+        <p className="mb-2">
+          <span className="badge text-bg-warning me-1">Beta</span>
+          <span className="badge text-bg-secondary me-1">Paper-only · virtual money</span>
+          <span className="badge text-bg-secondary">Not investment advice</span>
+        </p>
         <h1 className="h2 mb-2">Build your portfolio, on paper first.</h1>
         <p className="lead mb-3">Six AI-model strategies, ranked and backtested — practise with $100,000 of virtual money.</p>
         <p className="text-muted mb-4">Pick a strategy, check today&apos;s signals, paper-trade it. No real money, no broker.</p>
@@ -116,9 +121,11 @@ export default function Home() {
       {/* Sidebar — desktop */}
       <aside className="app-sidebar d-none d-lg-flex flex-column p-3 no-print" aria-label="Main navigation">
         <div className="mb-4">
-          <div className="fs-4 fw-bold">Portfolio Builder</div>
+          <div className="fs-4 fw-bold">
+            Portfolio Builder <span className="badge text-bg-warning align-middle">Beta</span>
+          </div>
           <div className="small" style={{ color: "rgba(255,255,255,0.75)" }}>
-            DIY portfolio management · paper-only
+            DIY portfolio management · paper-only · not investment advice
           </div>
         </div>
         <nav className="nav flex-column gap-1" aria-label="Sections">
@@ -146,7 +153,9 @@ export default function Home() {
         {/* Topbar */}
         <nav className="app-topbar navbar sticky-top bg-body border-bottom no-print" aria-label="Top bar">
           <div className="container-fluid">
-            <span className="navbar-brand d-lg-none">Portfolio Builder</span>
+            <span className="navbar-brand d-lg-none">
+              Portfolio Builder <span className="badge text-bg-warning align-middle">Beta</span>
+            </span>
             <span className="navbar-text d-none d-lg-inline small text-muted">
               {NAV.find((n) => n.id === view)?.label} — {NAV.find((n) => n.id === view)?.hint}
             </span>
@@ -159,6 +168,15 @@ export default function Home() {
         </nav>
 
         <div className="container-fluid">
+          {/* Honesty strip — visible on every view, phone and desktop */}
+          <div
+            className="alert alert-warning py-2 px-3 mt-3 mb-0 small no-print"
+            role="note"
+            aria-label="Beta, paper-only, not investment advice"
+          >
+            <strong>Beta · Paper-only</strong> — virtual money only, no live orders, no broker
+            connected. Facilitator tool, <strong>not investment advice</strong>.
+          </div>
           {/* Mobile nav — horizontal pills */}
           <div className="d-lg-none mt-3 mb-3 no-print" role="navigation" aria-label="Sections">
             <div className="d-flex gap-2 overflow-auto pb-1">
@@ -187,7 +205,7 @@ export default function Home() {
 
           <footer className="border-top pt-3 pb-4 small text-muted">
             <p className="mb-1">
-              <strong>Portfolio Builder</strong> is a facilitator tool — not investment advice.
+              <strong>Portfolio Builder (Beta)</strong> is a facilitator tool — not investment advice.
               Signals only, paper-only; no live orders are placed and no broker is connected.
             </p>
             <details>

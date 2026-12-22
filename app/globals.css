@@ -319,6 +319,109 @@ svg {
   max-width: 100%;
 }
 
+/* --- Audit fix 2026-12-22: 390px overflow guard + 44px touch targets ------ */
+/* overflow-x: clip (not hidden) so the sticky topbar keeps working. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.container-fluid,
+.card,
+.card-body,
+main {
+  min-width: 0;
+}
+
+/* Wide tables scroll inside their own wrapper, never the page. */
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Long tickers/labels wrap instead of forcing the page wider. */
+p,
+li,
+td,
+th,
+.badge {
+  overflow-wrap: break-word;
+}
+
+/* Every interactive control gets a >=44px touch target (WCAG 2.5.8 / Apple
+   HIG), including Bootstrap's btn-sm / form-select-sm / btn-close variants. */
+.btn,
+.btn-sm,
+.btn-group-sm > .btn,
+.nav-link,
+.form-control,
+.form-select,
+.form-select-sm,
+summary {
+  min-height: 44px;
+}
+
+.btn,
+.btn-sm,
+.btn-group-sm > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close,
+.btn-close-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.75rem;
+  box-sizing: border-box;
+}
+
+/* Block summaries already honour min-height; the one inline summary
+   ("Learn more" in the disclaimer) needs inline-flex for the same target
+   without breaking its inline flow. */
+summary.d-inline {
+  display: inline-flex;
+  align-items: center;
+}
+
+th.sortable > button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+input[type="range"].form-range {
+  min-height: 44px;
+}
+
+/* Basket checkbox: the visible box stays compact, the label around it is
+   the 44px tap target (see components/Signals.tsx). */
+.pf-check-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.pf-check-target .form-check-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  flex: none;
+}
+
 /* --- Print-friendly reports ------------------------------------------------ */
 @media print {
   .app-sidebar,
