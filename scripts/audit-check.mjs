@@ -144,6 +144,7 @@ check("Canada caveat: verify eligibility", read("components/Learn.tsx").includes
 
 // --- Re-UAT fix round 2026-12-22 ---------------------------------------------
 check("focus trap hook (Tab cycle + restore)", src.includes("useFocusTrap") && src.includes('e.key !== "Tab"') && src.includes("opener?.focus"));
+check("focus trap deps [open] only, onClose via ref (typing safe)", read("components/ui.tsx").includes("onCloseRef.current = onClose") && read("components/ui.tsx").includes("}, [open]);"));
 check("modal+drawer use focus trap", (read("components/ui.tsx").match(/useFocusTrap\(open, onClose\)/g) ?? []).length === 2);
 check("modal body scrolls, header/footer fixed (no GTT clip)", /\.pf-modal-card\s*{[^}]*flex-direction:\s*column[^}]*max-height:\s*calc\(100dvh/.test(css) && /\.pf-modal-card \.modal-body\s*{[^}]*overflow-y:\s*auto/.test(css));
 check("dark alert/table light remapped", css.includes('[data-bs-theme="dark"] .alert-light') && css.includes('[data-bs-theme="dark"] .table-light'));

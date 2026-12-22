@@ -276,6 +276,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 // Escape closes, focus returns to opener on close.
 function useFocusTrap(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
@@ -286,7 +288,7 @@ function useFocusTrap(open: boolean, onClose: () => void) {
     const first = focusables()[0];
     (first ?? root)?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { onClose(); return; }
+      if (e.key === "Escape") { onCloseRef.current(); return; }
       if (e.key !== "Tab") return;
       const items = focusables();
       if (!items.length) { e.preventDefault(); root?.focus(); return; }
@@ -303,7 +305,7 @@ function useFocusTrap(open: boolean, onClose: () => void) {
       document.body.style.overflow = prev;
       opener?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]); // onClose via ref: inline arrows must not retrigger trap on typing
   return ref;
 }
 
