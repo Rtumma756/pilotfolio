@@ -48,7 +48,7 @@ const HOME_STEPS = [
   },
   {
     title: "2 · See the sample signals",
-    line: "Each sample signal shows entry, stop and target — nothing to guess.",
+    line: "Each sample signal shows entry, stop and target. Stops are checked at the month-end close, so a loss can exceed the stop %.",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Entry, stop and target levels on a rising price line">
         <line x1="10" x2="190" y1="14" y2="14" stroke="#16a34a" strokeWidth="1.5" strokeDasharray="5 3" />

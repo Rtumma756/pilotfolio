@@ -26,9 +26,11 @@ with 2-year backtests, time machine and self-tuning. **Not investment advice.**
   "New vs prior month" flags, per-model agreement,
   confirm-first paper buy + basket preview/buy, watchlist editor.
 - **History Lab**: 2-year backtests per stock, peak/valley scorecards, walk-forward
-  decay flags, no-look-ahead Time Machine, self-tuning loop with overfitting rollback,
+  decay flags, no-look-ahead Time Machine + walk-forward (tune year 1, test untouched
+  year 2), self-tuning loop that picks on year 2 (not untouched) with rollback,
   realised-vs-unrealised reports with Canada-shaped account summary (TFSA/RRSP/non-registered).
-- **No-code rule builder**, plain-language lessons, broker-fit guide.
+- **No-code rule builder** (with walk-forward check), plain-language lessons,
+  general broker examples (not a recommendation).
 - **Personal/Shared mode toggle**: Personal (default) may flag "You hold this" /
   "On your watchlist"; Shared hides both.
 

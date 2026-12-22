@@ -5,7 +5,11 @@
  *
  * The panel is a Talk session UI only: there is no text input box, no
  * typed messages, no suggestion chips, no Type mode anywhere. Tapping
- * the floating button opens the panel and starts a Talk session.
+ * the floating button opens the panel to an explicit voice-consent
+ * disclosure; the mic / Live session starts only when the user taps
+ * "I agree — start talking" (that tap is also the iOS user gesture
+ * recognition/Live start requires). Consent is asked again for every
+ * session — ending a call returns to the consent screen.
  *
  * Voice path: Gemini Live first (lib/genie-live.ts, free tier,
  * ephemeral token from /api/genie-live-token — the key never reaches
@@ -59,12 +63,17 @@ const RESTART_MS = 400;
 const MAX_AUTO_RETRIES = 3;
 
 const TALK_INTRO =
-  "Hi, I'm Genie — your voice helper for Strategy Lab. Tap Start talking and just speak: ask about the six strategies and their backtests, the sample signals (as of Nov 25, 2026 — stale), your paper account, GTT orders, or the History Lab.";
+  "Hi, I'm Genie — your voice helper for Strategy Lab. Ask about the six strategies and their backtests, the sample signals (as of Nov 25, 2026 — stale), your paper account, GTT orders, or the History Lab.";
+
+/** Explicit consent disclosure, shown BEFORE any mic/Live start. The
+ * session (and any audio streaming) begins only on the agree tap. */
+const CONSENT_TEXT =
+  "Before you start: Live voice sends your voice audio to Google Gemini on its free tier, and Google may use that audio to improve its products. If Live voice is unavailable, Talk falls back to your browser's voice (labelled \u201CBrowser voice\u201D in the panel) — your browser or device speech service may process your audio instead. If your device has no English voice, the reply text may be sent to Google Gemini to be read aloud. Nothing is recorded by this app, and Talk transcripts are discarded when the call ends.";
 
 const FREE_TIER_NOTE =
-  "Live voice runs on Gemini's free tier — Google may use audio to improve its products. A paid plan (about $0.84/month) keeps it private.";
+  "Live voice runs on Gemini's free tier — Google may use your voice audio to improve its products (you agreed to this before starting).";
 const FREE_TIER_DETAILS =
-  "The free tier costs nothing at your usage. The trade-off: Google may use your voice audio to improve its products. A paid Gemini plan costs about $0.84 a month at the same usage and does not use your audio to improve products. Nothing about the app changes — same Genie, same answers.";
+  "This Beta uses Gemini's free tier only — there is no paid plan in this app and nothing to buy. The trade-off of the free tier is that Google may use your voice audio to improve its products. If Live voice is unavailable, Talk falls back to your browser's voice, labelled in the panel, and your browser or device speech service may process your audio instead.";
 
 interface Msg {
   id: number;
@@ -842,8 +851,10 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     setOpen(true);
     onOpenChange?.(true);
     setMinimized(false);
-    // The panel IS a Talk session: opening it starts talking.
-    enterTalk();
+    // Consent first: opening the panel shows the disclosure only.
+    // No mic, no Live session and no audio streaming until the user
+    // taps "I agree — start talking" (enterTalk), which is also the
+    // user gesture iOS requires to start recognition/Live.
   }
 
   function closePanel() {
@@ -920,6 +931,9 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
               {!talkActive ? (
                 <div className="p-3" data-testid="genie-idle">
                   <p className="mb-3">{TALK_INTRO}</p>
+                  <div className="alert alert-warning py-2 px-3 small" role="note" data-testid="genie-consent">
+                    <strong>Voice consent.</strong> {CONSENT_TEXT}
+                  </div>
                   {talkNoteText && (
                     <div className="genie-talk-note mb-3" data-testid="genie-talk-note">
                       {talkNoteText}
@@ -931,17 +945,25 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
                     onClick={enterTalk}
                     data-testid="genie-start-talk"
                   >
-                    🎙️ Start talking
+                    🎙️ I agree — start talking
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary w-100 mt-2"
+                    onClick={closePanel}
+                    data-testid="genie-consent-decline"
+                  >
+                    Not now
                   </button>
                   <p className="small text-muted mt-3 mb-0">
-                    Voice only — there is no typing in Genie. Live voice runs on Gemini&apos;s free tier when it is set up.
+                    Voice only — there is no typing in Genie. The mic starts only after you agree above.
                   </p>
                 </div>
               ) : (
                 <>
                   <div className="genie-talk-status" data-testid="genie-talk-status">
                     <div className="genie-voice-path" data-testid="genie-voice-path">
-                      {voicePath === "live" ? "Live voice (Gemini)" : "Browser voice"}
+                      {voicePath === "live" ? "Live voice (Gemini)" : "Browser voice — not Gemini Live"}
                     </div>
                     {liveConfigured && (
                       <div className="genie-live-note" data-testid="genie-live-free-note">

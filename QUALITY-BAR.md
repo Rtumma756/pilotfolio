@@ -65,10 +65,12 @@ that the landing page's worst-drawdown figure matches the leaderboard.
    Every backtest is labelled hypothetical. ANT (Anthropic, IPO
    Nov 19, 2026) is shown separately — never stretched into a 2-year
    backtest. Daily refresh stamp: 06:30 America/Toronto.
-7. **No-look-ahead and overfitting guards stay in the History Lab.**
-   Time Machine must not peek ahead; self-tuning validates on a
-   separate untouched period and rolls back if out-of-sample falls
-   while in-sample improves.
+7. **No-look-ahead claims stay narrow and true.** Time Machine and
+   walk-forward must not peek ahead (walk-forward tunes year 1, tests
+   untouched year 2). Self-tuning picks the best year-2 setting, so
+   year 2 is selection data there — it must never be described as
+   untouched/out-of-sample; its guard is rollback when the winner
+   gives up year-1 performance. (Corrected Dec 22, 2026 re-UAT.)
 8. **Matter-dashboard quality benchmark (user, Dec 5, 2026).**
    The ChatGPT "Matter financial intelligence" dashboard is the bar
    for every screen, dashboard, report and transition in this app

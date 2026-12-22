@@ -3,9 +3,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { MONTH_LABELS, TICKERS, fmtPct } from "../lib/data";
-import { backtest } from "../lib/engine";
+import { backtest, walkForward } from "../lib/engine";
 import { Disclaimer, SectionTitle, Stat } from "./ui";
-import { EquityChart, ProgressBar } from "./charts";
+import { EquityChart, ProgressBar, ReturnBars } from "./charts";
 
 export default function Builder() {
   const [universe, setUniverse] = useState<string[]>(TICKERS.map((t) => t.sym));
@@ -14,10 +14,18 @@ export default function Builder() {
   const [stopPct, setStopPct] = useState(12);
   const [computing, setComputing] = useState(false);
 
-  const result = useMemo(() => {
-    if (universe.length === 0) return null;
-    return backtest({ universe, topN: Math.min(topN, universe.length), lookback, stopPct: stopPct / 100 });
-  }, [universe, topN, lookback, stopPct]);
+  const rule = useMemo(
+    () => ({ universe, topN: Math.min(topN, universe.length), lookback, stopPct: stopPct / 100 }),
+    [universe, topN, lookback, stopPct],
+  );
+  const result = useMemo(() => (universe.length === 0 ? null : backtest(rule)), [rule, universe.length]);
+  // Walk-forward check for the custom rule, reusing the same engine
+  // function the History Lab uses: tune lookback/stop/top-N on year 1
+  // only, test those settings untouched on year 2. The universe you
+  // picked is held fixed (it is not tuned). Defaults/reset are exactly
+  // Growth Momentum's rule (all 12, top 3, 6-mo, 12% stop), so the
+  // default figures match Leaderboard/Lab (-23.56% / -27.03%).
+  const wf = useMemo(() => (universe.length === 0 ? null : walkForward(rule)), [rule, universe.length]);
 
   // Progress indicator while the rule re-runs after each change.
   useEffect(() => {
@@ -75,7 +83,7 @@ export default function Builder() {
               <div className="mb-3">
                 <label className="form-label fw-bold">4. Stop-loss per position: {stopPct}%</label>
                 <input type="range" className="form-range" min={5} max={20} step={1} value={stopPct} onChange={(e) => setStopPct(Number(e.target.value))} />
-                <div className="small text-muted">Exit a position at the first month-end close {stopPct}% below its entry price. Re-entry allowed next month.</div>
+                <div className="small text-muted">Exit a position at the first month-end close {stopPct}% below its entry price — so a loss can exceed {stopPct}% when a month gaps down. Re-entry allowed next month.</div>
               </div>
               <button className="btn btn-outline-secondary btn-sm" onClick={() => { setUniverse(TICKERS.map((t) => t.sym)); setTopN(3); setLookback(6); setStopPct(12); }}>
                 Reset to Growth Momentum
@@ -114,6 +122,31 @@ export default function Builder() {
                   />
                 </div>
               </div>
+              {wf && (
+                <div className="card mb-3">
+                  <div className="card-body">
+                    <h3 className="h6">Walk-forward check — tune year 1, test untouched year 2</h3>
+                    <p className="small">
+                      Best year-1 settings found for your universe: lookback {wf.tuned.lookback} mo, stop{" "}
+                      {Math.round(wf.tuned.stopPct * 100)}%, top {wf.tuned.topN} — year 1 {fmtPct(wf.tuned.year1)}.
+                      Those settings are then tested on year 2, which played no part in choosing them.
+                      Your chosen universe is held fixed; only lookback, stop and top-N are tuned.
+                    </p>
+                    <ReturnBars
+                      items={[
+                        { label: "Year 1 (tuned)", value: wf.tuned.year1 },
+                        { label: "Year 2 (same settings)", value: wf.year2 },
+                        { label: "Year 2 (your rule)", value: wf.baselineYear2 },
+                      ]}
+                      height={160}
+                      ariaLabel="Walk-forward year 1 versus untouched year 2 returns for your custom rule"
+                    />
+                    <p className={`small mb-0 mt-2 ${wf.decayFlag ? "text-danger fw-bold" : "text-success"}`}>
+                      {wf.decayFlag ? "⚠ Decay flagged. " : "✓ No decay flagged. "}{wf.note}
+                    </p>
+                  </div>
+                </div>
+              )}
               <div className="card mb-3">
                 <div className="card-body">
                   <h3 className="h6">What your rule did, month by month</h3>

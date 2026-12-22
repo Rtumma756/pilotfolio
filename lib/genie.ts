@@ -414,7 +414,7 @@ const INTENTS: Intent[] = [
         [
           `A backtest replays a fixed rule on old prices — here, 2 years of bundled sample closes (Oct 2024 – Oct 2026), monthly rebalance, no transaction costs, no taxes, no dividends. The app shows total return, max drawdown, year-1 vs year-2 returns and stop exits for each strategy:`,
           ...lines,
-          `Backtests are hypothetical and easy to make look good on the past. The History Lab adds a walk-forward check (tune on year 1, test untouched on year 2) and a self-tuning loop with rollback — and forward paper trading is the real test. Past results never promise future results.`,
+          `Backtests are hypothetical and easy to make look good on the past. In the History Lab, the walk-forward check tunes on year 1 and tests untouched on year 2, and the Time Machine uses only closes up to the chosen month — those two have no look-ahead. The self-tuning loop is different: it picks the setting with the best year-2 return, so year 2 is used for selection there and is not an untouched test; its only guard is rolling back if the winner gives up year-1 performance. Forward paper trading is the real test. Past results never promise future results.`,
         ].join("\n"),
       );
     },
@@ -446,7 +446,7 @@ const INTENTS: Intent[] = [
       );
       return withDisclaimer(
         [
-          `The sample signals are the picks each strategy's rule makes on the Oct 2026 bundled sample closes (snapshot as of ${ctx.dataAsOf} — stale, not live, no daily refresh). Each signal shows entry, stop and target — the target is always 2.5× the stop distance (risk:reward 2.5), and the stop is the strategy's per-position stop (12%, or 10% for Tactical Rotation).`,
+          `The sample signals are the picks each strategy's rule makes on the Oct 2026 bundled sample closes (snapshot as of ${ctx.dataAsOf} — stale, not live, no daily refresh). Each signal shows entry, stop and target — the target is always 2.5× the stop distance (risk:reward 2.5), and the stop is the strategy's per-position stop (12%, or 10% for Tactical Rotation), checked at the month-end close — so a trade's loss can exceed the stop percentage when a month gaps down.`,
           ...lines,
           `Model agreement is how many of that strategy's own models back the pick (out of 3, 4 or 5 — never a fixed 5). A signal is a screening result, not a buy order.`,
         ].join("\n"),
@@ -489,7 +489,7 @@ const INTENTS: Intent[] = [
           `The History Lab is where every strategy is stress-tested on the 2-year bundled sample data:`,
           `Walk-forward — tune on year 1, test untouched on year 2:`,
           ...wfLines,
-          `Self-tuning loop — tries nearby settings and rolls back to the original rule when the best out-of-sample set gives up year-1 performance:`,
+          `Self-tuning loop — tries nearby settings and picks the best year-2 return, so year 2 is selection data there, not an untouched test; it rolls back to the original rule only when that winner gives up year-1 performance:`,
           ...tuneLines,
           `Time Machine — pick any month and see what the rule would have picked using only closes up to that month (no look-ahead), then what those picks actually did 1, 3 and 6 months later. The Stress view shows how stop-outs and re-entries produced the big drawdowns. All of it is hypothetical — forward paper trading is the real test.`,
         ].join("\n"),
@@ -520,7 +520,7 @@ const INTENTS: Intent[] = [
     keywords: ["rule builder", "build a rule", "build my own", "custom rule", "no-code", "no code"],
     answer: fixed(
       withDisclaimer(
-        `The Rule builder lets you build your own strategy with no code, in four plain choices: 1) which stocks it can pick from (any of the 12), 2) how many to hold at once (top 1–5 by momentum, equal weight), 3) momentum lookback (3, 6 or 12 months), 4) stop-loss per position (5–20%). The engine runs your rule over the same 2-year bundled sample data and shows the backtest — total return, drawdown, stop exits — plus a walk-forward check, so you can see whether it holds up out of sample.`,
+        `The Rule builder lets you build your own strategy with no code, in four plain choices: 1) which stocks it can pick from (any of the 12), 2) how many to hold at once (top 1–5 by momentum, equal weight), 3) momentum lookback (3, 6 or 12 months), 4) stop-loss per position (5–20%, checked at the month-end close, so a loss can exceed that percentage). The engine runs your rule over the same 2-year bundled sample data and shows the backtest — total return, drawdown, stop exits — plus a walk-forward check: lookback, stop and top-N are tuned on year 1 only and tested untouched on year 2, with your chosen universe held fixed. The defaults and Reset are exactly Growth Momentum's rule, so they show the same figures as the Leaderboard and History Lab.`,
       ),
     ),
   },
@@ -574,7 +574,8 @@ const INTENTS: Intent[] = [
     answer: fixed(
       [
         `The Learn section explains the ideas in plain language: ${LESSONS.map((l) => l.title).join("; ")}.`,
-        `It also has a broker-fit guide (Fidelity for beginners, Schwab for IRA investors, Interactive Brokers for advanced/international, E*TRADE for learning, Robinhood for simple one-tap trading, Webull for practice, Alpaca for paper execution via API) and account types (TFSA — tax-free growth, US withholding tax still applies to US dividends; RRSP — tax-deferred; Non-registered — capital gains taxed at 50% inclusion).`,
+        `It also lists general broker examples for education only (Fidelity, Schwab, Interactive Brokers, E*TRADE, Robinhood, Webull, Alpaca) — that is not a recommendation of any of them. Several are US-focused, so Canadian residents must verify availability, provincial registration, account types and current fees with the broker before opening anything; fees and features change and are not verified live here.`,
+        `Account types in general terms (general information, not tax advice): a TFSA shelters Canadian tax on growth within your contribution room, though US withholding tax can still apply to US dividends; an RRSP defers Canadian tax, with treaty treatment of US dividends depending on how holdings are held; in a non-registered account only part of a capital gain is included in income and the inclusion rules can change, so verify current CRA guidance. For your own situation, ask a qualified tax professional.`,
         `Strategy Lab itself never connects to a broker — it is a facilitator tool for learning and paper practice.`,
       ].join("\n"),
     ),

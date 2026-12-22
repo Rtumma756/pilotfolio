@@ -308,3 +308,65 @@ test("390px: no horizontal overflow on Paper, History Lab, Rule builder, Learn",
   expect(await overflow()).toBe(0);
   expect(errors).toEqual([]);
 });
+
+// --- Reconcile re-UAT fix round 2 (2026-12-22): parent UAT contradictions ---
+
+test("re-UAT2: Stress view is sign-aware for positive strategies", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/app");
+  await goView(page, "History Lab");
+  const main = page.locator("main");
+  await page.locator("main select").first().selectOption("dividend-compounders");
+  await expect(main).toContainText("Dividend Compounders ended +2.47%");
+  await expect(main).not.toContainText("Dividend Compounders lost");
+  await page.locator("main select").first().selectOption("balanced-ensemble");
+  await expect(main).toContainText("Balanced Ensemble ended +0.82%");
+  await expect(main).not.toContainText("Balanced Ensemble lost");
+  // Self-tuning honesty: year 2 is selection data, not untouched.
+  await expect(main).toContainText("year 2 is used for selection here");
+  await expect(main).not.toContainText("best untouched year-2");
+  expect(errors).toEqual([]);
+});
+
+test("re-UAT2: Builder walk-forward check + defaults/reset match Growth Momentum", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/app");
+  await goView(page, "Rule builder");
+  const main = page.locator("main");
+  // Defaults are exactly Growth Momentum's rule: same figures as Leaderboard/Lab.
+  await expect(main).toContainText("-23.56%");
+  await expect(main).toContainText("-27.03%");
+  await expect(main).toContainText("Walk-forward check — tune year 1, test untouched year 2");
+  await expect(main).toContainText("Year 2 (your rule)");
+  // Change the universe, then Reset restores the Growth Momentum figures.
+  await page.getByRole("button", { name: "NVDA", exact: true }).click();
+  await page.getByRole("button", { name: "Reset to Growth Momentum" }).click();
+  await expect(main).toContainText("-23.56%");
+  await expect(main).toContainText("-27.03%");
+  expect(errors).toEqual([]);
+});
+
+test("re-UAT2: landing stop framing + narrowed no-look-ahead", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/");
+  const body = page.locator("body");
+  await expect(body).toContainText("Stops are checked at the month-end close, so a loss can exceed the stop %");
+  await expect(body).toContainText("self-tuning picks on year 2, so year 2 is not untouched");
+  await expect(body).not.toContainText("self-tuning — no look-ahead");
+  expect(errors).toEqual([]);
+});
+
+test("re-UAT2: broker examples scrubbed, Canada caveat, not tax advice", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/app");
+  await goView(page, "Learn & brokers");
+  const main = page.locator("main");
+  await expect(main).toContainText("Broker examples — general information only");
+  await expect(main).toContainText("not a recommendation");
+  await expect(main).toContainText("Canada: verify");
+  await expect(main).toContainText("not tax advice");
+  for (const banned of ["Motley Fool", "0.35%", "Best for", "execution layer", "50% inclusion"]) {
+    await expect(main).not.toContainText(banned);
+  }
+  expect(errors).toEqual([]);
+});

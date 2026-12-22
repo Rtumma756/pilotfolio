@@ -315,3 +315,83 @@ promotion, main untouched, one Preview deploy (single branch push).
   browser UAT on the Preview.
 - Production untouched; promotion and merging to main remain separate
   approvals after tester pass + parent UAT.
+
+## Reconcile re-UAT fix round 2 (2026-12-22, branch pilotfolio-reconcile-main-20261222)
+
+Parent UAT contradictions fixed; Preview only, no promotion, no main merge,
+one Preview deploy (single branch push). Always-free, Beta / paper-only /
+not-advice / stale-sample labels intact. Zero engine logic change — the
+only `lib/engine.ts` diff is self-tuning note strings/comments; the Rule
+builder reuses the existing `walkForward()` for display.
+
+1. **No-look-ahead narrowed.** Landing History Lab card, Lab self-tuning
+   panel, Genie backtest/Lab answers, README and QUALITY-BAR rule 7 now say
+   plainly: Time Machine + walk-forward have no look-ahead; self-tuning
+   picks the best year-2 setting, so year 2 is selection data there, not
+   untouched/out-of-sample proof; rollback is the only guard. Engine
+   self-tune notes corrected likewise ("best untouched year-2" removed
+   everywhere).
+2. **Stress view sign-aware.** Negative totals read "lost …"; positive
+   totals read "ended +2.47% … but still fell … peak-to-valley" (Dividend
+   Compounders +2.47%, Balanced Ensemble +0.82% — verified in tests);
+   flat handled too.
+3. **Stop framing.** Landing Step 2, app Home Step 2, Leaderboard
+   loss-limit note, Signals honesty box, Builder stop help and Genie
+   signals answer: stops are checked at the month-end close, so a loss
+   can exceed the stop % when a month gaps down.
+4. **Rule builder walk-forward.** Builder now shows a walk-forward check
+   for the custom rule via the existing engine `walkForward()` (tune
+   lookback/stop/top-N on year 1, test untouched year 2, chosen universe
+   held fixed, decay note) — matching the Genie/landing claim. Defaults
+   and Reset are exactly Growth Momentum's rule and show -23.56% /
+   -27.03%, matching Leaderboard/Lab (tested, incl. change-then-reset).
+5. **Genie consent gate.** Opening the panel no longer starts Talk: it
+   shows an explicit disclosure (Live voice sends voice audio to Google
+   Gemini free tier; Google may use it to improve its products;
+   browser-voice fallback labelled "Browser voice — not Gemini Live" and
+   may be processed by the browser/device speech service; reply text may
+   go to Gemini for cloud voice) and the mic/Live session starts only on
+   "I agree — start talking" — also the iOS user gesture. "Not now"
+   closes; consent is re-asked every session (End returns to it).
+   Talk-only preserved. The unverified "$0.84/month paid plan" claim is
+   removed everywhere; free-tier details now say there is no paid plan
+   in this app and nothing to buy.
+6. **Broker claims scrubbed.** `lib/data.ts` BROKERS rewritten as general
+   educational examples (wording as of Dec 2026, not verified live): no
+   superlatives, fees, awards or "best for" (Fidelity Go 0.35%/$25k,
+   Motley Fool 2026, IBKR FX 0.002%/min $2, $0-commission and
+   execution-layer claims all removed), a Canada verify-availability/
+   registration note on every entry, "not a recommendation" in Learn,
+   landing and Genie. TFSA/RRSP/non-registered notes qualified as
+   general information, not tax advice; capital-gains inclusion stated
+   without a rate, with verify-current-CRA wording. Learn's
+   "best-of-best/brand-style" panel replaced with generic patterns.
+   ($0 commission survives only as the stated backtest cost assumption
+   in the engine cost note, not as a broker claim.)
+7. **Genie FAB vs basket bar.** Sticky basket bar now sits above the
+   floating Genie button (`bottom: calc(5.75rem + safe-area-inset)`);
+   FAB/panel use `env(safe-area-inset-*)`.
+
+### Verification (local, before the single Preview push)
+
+- `npm run audit:check` — **158 assertions PASS**, incl. ~50 new
+  re-UAT2 checks (corrected strings present, banned claims absent).
+- `npx tsc --noEmit` — clean. `npm run build` — green.
+- `npm test` (Playwright, production build) — **32/32 PASS** (27 before
+  + 5 new: consent gate decline/agree, Stress sign-aware, Builder
+  walk-forward + defaults/reset figures, landing framing, broker
+  scrub). Genie suite helper now goes through the consent tap; browser
+  fallback label and no-$0.84 asserted.
+- Preview verification (headers/labels, minimal GETs) and deployment
+  id/URL are in the builder handoff, not re-pushed after deploy, to
+  avoid a second Preview build.
+
+### Residuals / not claimed
+
+- Real-phone/mic Genie voice (incl. iOS gesture start after consent)
+  still needs independent-tester + parent browser UAT on the Preview;
+  local Playwright uses fake media/mocked Live transport.
+- Broker/tax wording is general educational information as of Dec 2026,
+  deliberately unverified live; users must verify with the broker/CRA.
+- Production untouched; promotion and merging to main remain separate
+  approvals after tester pass + parent UAT.

@@ -86,7 +86,8 @@ export default function Signals() {
         sells one position, it does not cap what a strategy can lose overall. {worst.s.name} still fell{" "}
         <strong>{fmtPct(worst.bt.maxDD)}</strong> peak-to-valley even though its stop fired{" "}
         <strong>{worst.bt.stopExits} times</strong> — a rule that re-enters the next month can lose
-        again; see the Stress view in the History Lab.
+        again. Stops are checked at the month-end close, so a trade's loss can exceed
+        the stop % when a month gaps down; see the Stress view in the History Lab.
       </div>
 
       {all.map(({ s, signals }) => (

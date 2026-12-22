@@ -133,9 +133,25 @@ export default function Lab({ focusId }: { focusId?: string }) {
             <text x="390" y="66" textAnchor="middle" fontSize="11" fontWeight="700" fill="#dc2626">Stop-out</text>
           </svg>
           <p className="mt-2 mb-2">
-            {strategy.name} lost <strong>{fmtPct(bt.total)}</strong> over two years with a{" "}
-            <strong>{fmtPct(bt.maxDD)}</strong> drawdown — even though its {Math.round(strategy.rule.stopPct * 100)}%
-            stop fired <strong>{bt.stopExits} times</strong>. Each trade was exited by the stop; the portfolio was not protected.
+            {bt.total < 0 ? (
+              <>
+                {strategy.name} lost <strong>{fmtPct(bt.total)}</strong> over two years with a{" "}
+                <strong>{fmtPct(bt.maxDD)}</strong> drawdown — even though its {Math.round(strategy.rule.stopPct * 100)}%
+                stop fired <strong>{bt.stopExits} times</strong>. Each stopped trade was exited by the stop; the portfolio was not protected.
+              </>
+            ) : bt.total > 0 ? (
+              <>
+                {strategy.name} ended <strong>+{fmtPct(bt.total)}</strong> over two years, but still fell{" "}
+                <strong>{fmtPct(bt.maxDD)}</strong> peak-to-valley along the way, and its {Math.round(strategy.rule.stopPct * 100)}%
+                stop fired <strong>{bt.stopExits} times</strong>. A positive total does not mean the stop protected the portfolio — it only exits one trade at a time.
+              </>
+            ) : (
+              <>
+                {strategy.name} ended flat (<strong>{fmtPct(bt.total)}</strong>) over two years with a{" "}
+                <strong>{fmtPct(bt.maxDD)}</strong> drawdown, and its {Math.round(strategy.rule.stopPct * 100)}%
+                stop fired <strong>{bt.stopExits} times</strong>. The stop only exits one trade at a time; it does not protect the portfolio.
+              </>
+            )}
           </p>
           <details>
             <summary style={{ cursor: "pointer" }} className="small fw-bold">Why this happens</summary>
@@ -260,12 +276,15 @@ export default function Lab({ focusId }: { focusId?: string }) {
         </div>
         <div className="col-md-6">
           <div className="card h-100">
-            <div className="card-header"><strong>Self-tuning loop — with overfitting rollback</strong></div>
+            <div className="card-header"><strong>Self-tuning loop — picks on year 2, with rollback</strong></div>
             <div className="card-body">
               <p className="small">
-                The loop tries parameter sets and picks the one with the best untouched year-2
-                return — unless it gives up year-1 performance, in which case it rolls back to
-                the original rule.
+                The loop tries parameter sets and picks the one with the best year-2 return —
+                so year 2 is used for selection here and is <strong>not</strong> an untouched
+                test (that is the walk-forward panel). The only guard is rollback: if the
+                year-2 winner gives up year-1 performance versus the original rule, the
+                original rule is kept. Treat the chosen year-2 figure as in-sample selection,
+                not out-of-sample proof.
               </p>
               <DualBars
                 rows={tune.steps.map((st) => ({

@@ -99,6 +99,11 @@ async function openGenie(page: Page) {
   await page.goto("/app");
   await page.getByTestId("genie-fab").click();
   await expect(page.getByTestId("genie-panel")).toBeVisible();
+  // Consent gate: disclosure first, mic/Live only after the agree tap.
+  await expect(page.getByTestId("genie-consent")).toContainText(
+    "Google may use that audio to improve its products",
+  );
+  await page.getByTestId("genie-start-talk").click();
 }
 
 function collectErrors(page: Page): string[] {
@@ -189,6 +194,32 @@ test("panel is Talk-only: no text input, no chips, no Type mode", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("consent gate: no mic/Live before agree; decline closes; agree starts", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(LIVE_MOCK_INIT);
+  await stubTokenConfigured(page);
+  await page.goto("/app");
+  await page.getByTestId("genie-fab").click();
+  await expect(page.getByTestId("genie-panel")).toBeVisible();
+  const consent = page.getByTestId("genie-consent");
+  await expect(consent).toContainText("Live voice sends your voice audio to Google Gemini on its free tier");
+  await expect(consent).toContainText("Google may use that audio to improve its products");
+  await expect(consent).toContainText("Browser voice");
+  // Nothing has started yet: no voice path, no listen circle, no End.
+  await expect(page.getByTestId("genie-voice-path")).toHaveCount(0);
+  await expect(page.getByTestId("genie-listen-circle")).toHaveCount(0);
+  await expect(page.getByTestId("genie-end")).toHaveCount(0);
+  // Decline closes without starting anything.
+  await page.getByTestId("genie-consent-decline").click();
+  await expect(page.getByTestId("genie-panel")).toHaveCount(0);
+  // Reopen and agree: only now does Talk start.
+  await page.getByTestId("genie-fab").click();
+  await expect(page.getByTestId("genie-consent")).toBeVisible();
+  await page.getByTestId("genie-start-talk").click();
+  await expect(page.getByTestId("genie-voice-path")).toHaveText("Live voice (Gemini)");
+  expect(errors).toEqual([]);
+});
+
 test("Live Talk starts on the mocked transport with free-tier note", async ({ page }) => {
   const errors = collectErrors(page);
   await page.addInitScript(LIVE_MOCK_INIT);
@@ -199,7 +230,8 @@ test("Live Talk starts on the mocked transport with free-tier note", async ({ pa
     "Live voice runs on Gemini's free tier",
   );
   await page.getByTestId("genie-live-free-more").click();
-  await expect(page.getByTestId("genie-live-free-note")).toContainText("about $0.84 a month");
+  await expect(page.getByTestId("genie-live-free-note")).toContainText("no paid plan in this app");
+  await expect(page.getByTestId("genie-panel")).not.toContainText("0.84");
   await expect(page.getByTestId("genie-listen-circle")).toBeVisible();
   await expect(page.getByTestId("genie-end")).toBeVisible();
   expect(errors).toEqual([]);
@@ -210,7 +242,7 @@ test("honest fallback to browser voice when Live is not set up", async ({ page }
   await page.addInitScript(recognitionStubInit("Which strategy is best?"));
   await stubTokenNotConfigured(page);
   await openGenie(page);
-  await expect(page.getByTestId("genie-voice-path")).toHaveText("Browser voice");
+  await expect(page.getByTestId("genie-voice-path")).toHaveText("Browser voice — not Gemini Live");
   await expect(page.getByTestId("genie-talk-note")).toContainText(
     "Live voice isn't set up yet, so Talk is using your browser's voice instead.",
   );

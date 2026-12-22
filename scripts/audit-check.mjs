@@ -206,6 +206,95 @@ check("no unqualified 'Six AI-model strategies' headline", !src.includes("Six AI
 check("Beta/paper-only/not-advice/stale labels intact",
   landing.includes("Beta · Paper-only") && page.includes("not investment advice") && src.includes("stale, not live, no daily refresh"));
 
+
+const brokerData = read("lib/data.ts");
+
+// --- Reconcile re-UAT fix round 2 (2026-12-22, parent UAT contradictions) ----
+// 1. No-look-ahead narrowed to Time Machine / walk-forward. Self-tuning
+//    selects on year 2, so year 2 must never be called untouched there.
+check("landing: no-look-ahead only Time Machine/walk-forward, self-tuning picks on year 2",
+  landing.includes("Time Machine and walk-forward use no look-ahead; self-tuning picks on year 2, so year 2 is not untouched"));
+check("no blanket 'self-tuning — no look-ahead' claim", !src.includes("self-tuning — no look-ahead"));
+check("Lab self-tuning: year 2 selection, not untouched/out-of-sample proof",
+  read("components/Lab.tsx").includes("year 2 is used for selection here") &&
+  read("components/Lab.tsx").includes("not out-of-sample proof"));
+check("no 'best untouched year-2' anywhere (self-tuning selection)",
+  !src.includes("best untouched year-2") && !src.includes("best out-of-sample"));
+check("engine selfTune notes: year 2 not untouched (strings only)",
+  (read("lib/engine.ts").match(/not an untouched test|not untouched out-of-sample/g) ?? []).length >= 3);
+check("Genie backtest/lab answers distinguish walk-forward vs self-tuning",
+  read("lib/genie.ts").includes("those two have no look-ahead") &&
+  read("lib/genie.ts").includes("year 2 is selection data there, not an untouched test"));
+// 2. Stress view sign-aware (Dividend/Balanced are positive: never "lost +x").
+check("Stress view sign-aware (lost / ended + / ended flat)",
+  read("components/Lab.tsx").includes("bt.total < 0") &&
+  read("components/Lab.tsx").includes("ended <strong>+{fmtPct(bt.total)}</strong>") &&
+  read("components/Lab.tsx").includes("ended flat"));
+check("Stress 'lost' only inside the negative-total branch",
+  read("components/Lab.tsx").indexOf("bt.total < 0") <
+    read("components/Lab.tsx").indexOf("{strategy.name} lost <strong>"));
+// 3. Stop framing: month-end close check, loss can exceed stop %.
+check("landing Step 2 stop framing (month-end, can exceed)",
+  landing.includes("Stops are checked at the month-end close, so a loss can exceed the stop %"));
+check("app Home Step 2 stop framing", page.includes("Stops are checked at the month-end close, so a loss can exceed the stop %"));
+check("Leaderboard loss-limit note stop framing",
+  read("components/Leaderboard.tsx").includes("Stops are checked at the month-end close, so the loss on one trade can"));
+check("Signals honesty stop framing",
+  read("components/Signals.tsx").includes("a trade's loss can exceed"));
+// 4. Rule builder walk-forward display (engine reuse) + defaults = Growth Momentum.
+check("Builder reuses engine walkForward() for custom rule",
+  read("components/Builder.tsx").includes("walkForward(rule)") &&
+  read("components/Builder.tsx").includes("Walk-forward check — tune year 1, test untouched year 2"));
+check("Builder defaults/reset are Growth Momentum rule (all 12, top 3, 6mo, 12%)",
+  read("components/Builder.tsx").includes("useState(3)") &&
+  read("components/Builder.tsx").includes("useState(6)") &&
+  read("components/Builder.tsx").includes("useState(12)") &&
+  read("components/Builder.tsx").includes("Reset to Growth Momentum"));
+check("Genie builder claim matches Builder (walk-forward, universe fixed)",
+  read("lib/genie.ts").includes("with your chosen universe held fixed"));
+// 5. Genie consent before mic/Live; browser fallback labelled; no $0.84 upsell.
+check("no unverified $0.84 paid-plan claim anywhere", !src.includes("0.84"));
+check("consent disclosure: Gemini free tier, Google may use audio to improve products",
+  read("components/Genie.tsx").includes("Live voice sends your voice audio to Google Gemini on its free tier") &&
+  read("components/Genie.tsx").includes("Google may use that audio to improve its products"));
+check("consent gate: panel open does not start Talk; agree tap starts it",
+  read("components/Genie.tsx").includes("Consent first: opening the panel shows the disclosure only") &&
+  read("components/Genie.tsx").includes("I agree — start talking") &&
+  read("components/Genie.tsx").includes('data-testid="genie-consent"'));
+check("browser-voice fallback labelled not Gemini Live",
+  read("components/Genie.tsx").includes("Browser voice — not Gemini Live"));
+check("free-tier details: no paid plan in this app, nothing to buy",
+  read("components/Genie.tsx").includes("there is no paid plan in this app and nothing to buy"));
+// 6. Broker claims scrubbed: no superlatives/fees/awards, Canada caveat per
+//    broker, no recommendation, tax notes qualified.
+for (const banned of ["0.35%", "Motley Fool", "min US$2", "$0-commission",
+                      "Best beginner", "Best customer", "Best educational", "Best paper trading",
+                      "execution layer", "Fidelity for beginners", "50% inclusion",
+                      "near-zero FX", "bestFor", "Broker-fit", "broker-fit"]) {
+  check(`broker scrub: no '${banned}'`, !src.includes(banned) && !read("README.md").includes(banned));
+}
+check("broker scrub: no '$0 commission' broker claim (engine cost assumption only)",
+  !brokerData.includes("$0 commission") && !read("components/Learn.tsx").includes("$0 commission") &&
+  !read("lib/genie.ts").includes("$0 commission"));
+check("brokers: not a recommendation + dated/verify wording",
+  brokerData.includes("Not a recommendation of any broker") && brokerData.includes("Wording as of Dec 2026"));
+check("brokers: Canada verify note on every entry",
+  (brokerData.match(/Canada: verify/g) ?? []).length >= 7);
+check("Learn: broker examples general information, not a recommendation",
+  read("components/Learn.tsx").includes("Broker examples — general information only") &&
+  read("components/Learn.tsx").includes("not a recommendation"));
+check("account types: general information, not tax advice; inclusion verify",
+  (brokerData.match(/not tax advice/g) ?? []).length >= 3 &&
+  brokerData.includes("inclusion rate and rules can change"));
+check("Genie broker answer: no recommendation, Canada verify, not tax advice",
+  read("lib/genie.ts").includes("that is not a recommendation of any of them") &&
+  read("lib/genie.ts").includes("general information, not tax advice"));
+// 7. Floating Genie button must not cover the Signals basket bar.
+check("basket bar sits above Genie FAB + safe-area",
+  /\.pf-basket-bar\s*{[^}]*bottom:\s*calc\(5\.75rem \+ env\(safe-area-inset-bottom/.test(css));
+check("Genie FAB/panel safe-area insets",
+  css.includes("env(safe-area-inset-bottom") && /\.genie-fab\s*{[^}]*safe-area-inset-bottom/.test(css));
+
 // --- Logic guard: scoring/backtest inputs unchanged ---------------------------
 // UAT round touched lib/data.ts copy + additive mom12 display field only.
 // Strategy rules, seed and store must be byte-identical in substance.

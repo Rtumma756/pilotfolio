@@ -147,7 +147,8 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
         <strong>one trade, not the portfolio</strong>. {worst.s.name} still fell{" "}
         <strong>{fmtPct(worst.bt.maxDD)}</strong> peak-to-valley even though its stop fired{" "}
         <strong>{worst.bt.stopExits} times</strong> — the rule re-entered the next month and lost
-        again. See the Stress view in the History Lab.
+        again. Stops are checked at the month-end close, so the loss on one trade can
+        exceed the stop % when a month gaps down. See the Stress view in the History Lab.
       </div>
 
       <Drawer open={detail !== null} onClose={() => setDetail(null)} title={detail ? detail.s.name : ""}>

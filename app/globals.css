@@ -49,7 +49,7 @@ body {
 }
 
 /* Stray text blocks that sit directly on the photo outside any card: the
-   section footnotes, the Learn "Broker-fit guide" heading + paragraph, and
+   section footnotes, the Learn broker-examples heading + paragraph, and
    the Personal/Shared mode note. Same soft wash as the section titles. */
 :root:not([data-bs-theme="dark"]) main > div > p,
 :root:not([data-bs-theme="dark"]) main > div > h2.h5,
@@ -302,11 +302,14 @@ th.sortable > button:hover {
   to { transform: none; opacity: 1; }
 }
 
-/* Sticky basket bar */
+/* Sticky basket bar. Sits ABOVE the floating Genie button (fixed,
+   bottom-right, ~52px tall) so the button never covers the basket
+   total / Review button, and clears the iOS home-indicator area. */
 .pf-basket-bar {
   position: sticky;
-  bottom: 1rem;
+  bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   z-index: 1020;
+  margin-bottom: 0.5rem;
 }
 
 /* --- Step carousel: one thing at a time ------------------------------------ */
@@ -532,8 +535,8 @@ input[type="range"].form-range {
 
 .genie-fab {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 1040;
   display: inline-flex;
   align-items: center;
@@ -553,8 +556,8 @@ input[type="range"].form-range {
 
 .genie-panel {
   position: fixed;
-  right: 16px;
-  bottom: 76px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   z-index: 1040;
   width: min(400px, calc(100vw - 32px));
   max-height: min(72vh, 640px);
@@ -699,11 +702,11 @@ input[type="range"].form-range {
   .genie-panel {
     left: 12px;
     right: 12px;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: auto;
     max-height: 78vh;
   }
-  .genie-fab { bottom: 12px; right: 12px; }
+  .genie-fab { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: 12px; }
   .genie-minimized .genie-panel { max-height: none; }
 }
 

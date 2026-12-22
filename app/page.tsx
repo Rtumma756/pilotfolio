@@ -71,7 +71,7 @@ const STEPS = [
   {
     n: "2",
     title: "See the sample signals",
-    line: "Each sample signal shows entry, stop and target — nothing to guess.",
+    line: "Each sample signal shows entry, stop and target. Stops are checked at the month-end close, so a loss can exceed the stop %.",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Entry, stop and target levels on a rising price line">
         <line x1="10" x2="190" y1="14" y2="14" stroke="#16a34a" strokeWidth="1.5" strokeDasharray="5 3" />
@@ -122,21 +122,21 @@ const FEATURES = [
   },
   {
     title: "History Lab",
-    line: "2-year backtests, Time Machine, self-tuning — no look-ahead.",
+    line: "2-year backtests. Time Machine and walk-forward use no look-ahead; self-tuning picks on year 2, so year 2 is not untouched there.",
     icon: (
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /><path d="M12 7v5l3 3" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
     ),
   },
   {
     title: "Rule builder",
-    line: "Build your own rule, no code — then backtest it the same way.",
+    line: "Build your own rule, no code — backtest plus a walk-forward check (tune year 1, test untouched year 2).",
     icon: (
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" /></svg>
     ),
   },
   {
     title: "Learn, in plain language",
-    line: "Short lessons plus a broker-fit guide. No jargon, no advice.",
+    line: "Short lessons plus general broker examples — not a recommendation. No jargon, no advice.",
     icon: (
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h13" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
     ),

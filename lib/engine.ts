@@ -334,9 +334,10 @@ export function selfTune(base: StrategyRule): SelfTuneResult {
     };
   });
   const baseline = steps[0];
-  // Rule (stated in the UI): pick the set with the best untouched year-2
-  // return, provided its year 1 is no worse than the original rule's.
-  // If the best out-of-sample set gives up year-1 performance, roll back.
+  // Rule (stated in the UI): pick the set with the best year-2 return
+  // (year 2 is therefore selection data, NOT untouched), provided its
+  // year 1 is no worse than the original rule's.
+  // If that year-2-selected set gives up year-1 performance, roll back.
   const byYear2 = [...steps].sort((a, b) => b.year2 - a.year2 || b.year1 - a.year1);
   const bestOut = byYear2[0];
   const rolledBack = bestOut.year1 < baseline.year1;
@@ -344,10 +345,10 @@ export function selfTune(base: StrategyRule): SelfTuneResult {
   const desc = (s: TuneStep) =>
     `lookback ${s.params.lookback} mo, stop ${Math.round(s.params.stopPct * 100)}%, top ${s.params.topN}`;
   const note = rolledBack
-    ? `Rollback: the set with the best untouched year-2 return (${desc(bestOut)} — ${(bestOut.year2 * 100).toFixed(1)}% in year 2) did worse in year 1 (${(bestOut.year1 * 100).toFixed(1)}%) than the original rule (${(baseline.year1 * 100).toFixed(1)}%), so the original rule was kept. A set that only wins out of sample by giving up year-1 performance is not a safer rule.`
+    ? `Rollback: the set with the best year-2 return (${desc(bestOut)} — ${(bestOut.year2 * 100).toFixed(1)}% in year 2; year 2 was used to select it, so it is not an untouched test) did worse in year 1 (${(bestOut.year1 * 100).toFixed(1)}%) than the original rule (${(baseline.year1 * 100).toFixed(1)}%), so the original rule was kept.`
     : chosen === baseline
-      ? `No tuned set beat the original rule out of sample — the original rule stays. Its year-2 return (${(baseline.year2 * 100).toFixed(1)}%) was the best of the sets tried. Still only one year of out-of-sample evidence — forward paper trading is the real test.`
-      : `Kept the tuned setting (${desc(chosen)}): it had the best untouched year-2 return (${(chosen.year2 * 100).toFixed(1)}% vs the original rule's ${(baseline.year2 * 100).toFixed(1)}%) and its year 1 (${(chosen.year1 * 100).toFixed(1)}%) was no worse than the original's (${(baseline.year1 * 100).toFixed(1)}%). Still only one year of out-of-sample evidence — forward paper trading is the real test.`;
+      ? `No tuned set beat the original rule on year 2 — the original rule stays. Its year-2 return (${(baseline.year2 * 100).toFixed(1)}%) was the best of the sets tried, but year 2 was used for this selection, so it is not untouched out-of-sample evidence — forward paper trading is the real test.`
+      : `Kept the tuned setting (${desc(chosen)}): it had the best year-2 return of the sets tried (${(chosen.year2 * 100).toFixed(1)}% vs the original rule's ${(baseline.year2 * 100).toFixed(1)}%) and its year 1 (${(chosen.year1 * 100).toFixed(1)}%) was no worse than the original's (${(baseline.year1 * 100).toFixed(1)}%). Because year 2 was used to select it, that year-2 figure is not untouched out-of-sample proof — forward paper trading is the real test.`;
   return { steps, chosen, rolledBack, note };
 }
 

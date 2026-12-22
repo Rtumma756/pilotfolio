@@ -272,21 +272,29 @@ export const LESSONS = [
   },
 ];
 
-// --- Broker-fit guide --------------------------------------------------------
+// --- Broker examples (general educational information only) -----------------
+// Not a recommendation of any broker. No fees, awards or superlatives are
+// claimed: those change and are not verified live here. Several examples
+// are US-focused; Canadian availability/registration/account types must be
+// verified with the broker and the provincial regulator before opening
+// anything. Wording as of Dec 2026; verify before relying on it.
 export const BROKERS = [
-  { name: "Fidelity", bestFor: "Beginners", why: "Best beginner onboarding, fractional shares, $0 commission. A good long-term home base.", note: "Fidelity Go robo from 0.35% above $25k." },
-  { name: "Schwab", bestFor: "IRA investors", why: "Best customer service; paperMoney paper-trading with replay; strong for IRA accounts.", note: "Best Stock Broker for IRA Investors 2026 (Motley Fool)." },
-  { name: "Interactive Brokers (IBKR)", bestFor: "Advanced / international", why: "Worldwide markets, near-zero FX (0.002%, min US$2), conditional orders, professional tools.", note: "The execution layer for serious active and international investors." },
-  { name: "E*TRADE", bestFor: "Learning", why: "Best educational content; good charting and paper practice alongside real accounts.", note: "Learn first, trade second." },
-  { name: "Robinhood", bestFor: "Simple one-tap trading", why: "Simplest ticket, IRAs plus automated portfolio management in one app.", note: "Keep it simple; watch the lack of depth." },
-  { name: "Webull", bestFor: "Practice", why: "Best paper trading of the group — practice with a scorecard before risking real money.", note: "Use practice mode until a paper track record exists." },
-  { name: "Alpaca (paper)", bestFor: "Paper execution via API", why: "$0-commission API-first brokerage with a free paper account. The natural execution layer for pre-computed strategies — you approve, it executes.", note: "Confirm Canadian onboarding before promising it; paper first; no live trading in this Beta." },
+  { name: "Fidelity", focus: "US brokerage / managed-account examples", why: "An example of a large US broker that has offered self-directed and managed (robo) accounts and fractional shares — check what is currently offered, to whom, and at what cost.", note: "Canada: verify whether Canadian residents can open/hold accounts and which registered account types (if any) are supported, before opening anything." },
+  { name: "Schwab", focus: "US brokerage / retirement-account examples", why: "An example of a US broker with retirement accounts (IRAs are a US account type) and paper-trading tools — verify current features and eligibility.", note: "Canada: verify Canadian-resident eligibility, provincial registration and registered account types before opening anything." },
+  { name: "Interactive Brokers (IBKR)", focus: "International markets / conditional orders", why: "An example of a broker offering access to multiple markets and conditional order types. Currency-conversion and trading fees vary by account and market — check the current fee schedule.", note: "Canada: verify the Canadian entity, provincial registration, account types and current fees before opening anything." },
+  { name: "E*TRADE", focus: "US brokerage / education examples", why: "An example of a US broker that has offered charting, education and paper-practice features — verify what is currently available.", note: "Canada: verify whether Canadian residents can open/hold accounts and which account types are supported, before opening anything." },
+  { name: "Robinhood", focus: "US app-based brokerage example", why: "An example of an app-based US broker with a simple order ticket and US retirement accounts — verify current features, limits and eligibility.", note: "Canada: verify Canadian availability and registration before assuming you can open an account." },
+  { name: "Webull", focus: "App-based brokerage / practice examples", why: "An example of an app-based broker that has offered paper-practice features — verify current features and which entity would hold your account.", note: "Canada: verify the Canadian entity, provincial registration and account types before opening anything." },
+  { name: "Alpaca (paper)", focus: "API-first brokerage / paper API example", why: "An example of an API-first broker with a paper-trading API. It is not connected to this app, and there is no live trading in this Beta.", note: "Canada: verify Canadian onboarding/eligibility before relying on it; paper first, and verify current fees and terms." },
 ];
 
+// General information only — not tax advice. Rules, contribution room,
+// withholding and capital-gains inclusion can change; verify current CRA
+// guidance and ask a qualified tax professional about your own situation.
 export const ACCOUNT_TYPES = [
-  { name: "TFSA", note: "Tax-free growth; US withholding tax still applies to US dividends." },
-  { name: "RRSP", note: "Tax-deferred; US-listed stocks held directly avoid some withholding under the treaty." },
-  { name: "Non-registered", note: "Capital gains taxed at 50% inclusion; keep a realised-vs-unrealised record for tax time." },
+  { name: "TFSA", note: "General information, not tax advice: Canadian tax is generally sheltered on growth within your available contribution room; US withholding tax can still apply to US dividends, and over-contributions can be penalised — verify current CRA rules." },
+  { name: "RRSP", note: "General information, not tax advice: Canadian tax is generally deferred until withdrawal; treaty treatment of US dividends depends on how the holdings are held — verify current CRA/treaty guidance." },
+  { name: "Non-registered", note: "General information, not tax advice: only part of a capital gain is included in income, and the inclusion rate and rules can change — verify current CRA guidance before relying on any figure; keep a realised-vs-unrealised record for tax time." },
 ];
 
 // --- Helpers -----------------------------------------------------------------
