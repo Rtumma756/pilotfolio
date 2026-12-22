@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { MONTH_LABELS, TICKERS, fmtPct } from "../lib/data";
-import { backtest, walkForward } from "../lib/engine";
+import { backtest, clampTopN, walkForward } from "../lib/engine";
 import { Disclaimer, SectionTitle, Stat } from "./ui";
 import { EquityChart, ProgressBar, ReturnBars } from "./charts";
 
@@ -14,9 +14,15 @@ export default function Builder() {
   const [stopPct, setStopPct] = useState(12);
   const [computing, setComputing] = useState(false);
 
+  // Holdings count is clamped to what can actually be held: the
+  // slider's 1-5 range AND the selected universe. The badge, slider
+  // and help text all show this effective count — never a top-N
+  // larger than the universe (which the engine could not hold).
+  const topNCap = Math.min(5, universe.length);
+  const effectiveTopN = clampTopN(topN, topNCap);
   const rule = useMemo(
-    () => ({ universe, topN: Math.min(topN, universe.length), lookback, stopPct: stopPct / 100 }),
-    [universe, topN, lookback, stopPct],
+    () => ({ universe, topN: effectiveTopN, lookback, stopPct: stopPct / 100 }),
+    [universe, effectiveTopN, lookback, stopPct],
   );
   const result = useMemo(() => (universe.length === 0 ? null : backtest(rule)), [rule, universe.length]);
   // Walk-forward check for the custom rule, reusing the same engine
@@ -66,9 +72,24 @@ export default function Builder() {
                 <div className="small text-muted mt-1">{universe.length} selected.</div>
               </div>
               <div className="mb-3">
-                <label className="form-label fw-bold">2. How many to hold at once? <span className="badge bg-primary">{topN}</span></label>
-                <input type="range" className="form-range" min={1} max={5} value={topN} onChange={(e) => setTopN(Number(e.target.value))} />
-                <div className="small text-muted">Top {topN} by momentum, equal weight.</div>
+                <label className="form-label fw-bold">2. How many to hold at once? <span className="badge bg-primary" data-testid="builder-topn-badge">{effectiveTopN}</span></label>
+                <input
+                  type="range"
+                  className="form-range"
+                  aria-label="How many to hold at once"
+                  data-testid="builder-topn"
+                  min={1}
+                  max={Math.max(1, topNCap)}
+                  step={1}
+                  value={Math.max(1, effectiveTopN)}
+                  disabled={universe.length === 0}
+                  onChange={(e) => setTopN(clampTopN(Number(e.target.value), topNCap))}
+                />
+                <div className="small text-muted">
+                  {universe.length === 0
+                    ? "Pick at least one stock above first."
+                    : `Top ${effectiveTopN} by momentum, equal weight.${topN > effectiveTopN ? ` Capped at your ${universe.length} selected stock${universe.length === 1 ? "" : "s"}.` : ""}`}
+                </div>
               </div>
               <div className="mb-3">
                 <label className="form-label fw-bold">3. Momentum lookback: {lookback} months</label>

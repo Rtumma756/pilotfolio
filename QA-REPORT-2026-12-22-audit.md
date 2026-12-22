@@ -395,3 +395,80 @@ builder reuses the existing `walkForward()` for display.
   deliberately unverified live; users must verify with the broker/CRA.
 - Production untouched; promotion and merging to main remain separate
   approvals after tester pass + parent UAT.
+
+## Re-UAT fix round 3 (2026-12-22, branch pilotfolio-reconcile-main-20261222)
+
+Parent re-UAT defects: (1) topN clamp, (2) Genie listening transient.
+Local processing/build/test approved by Rakesh (Dec 22 10:22 a.m.;
+tester locally 12:57 p.m.). No promotion, no main merge, production
+untouched, one Preview max.
+
+### Root causes (code inspection + reproduction)
+
+1. **topN not clamped.** Engine used `slice(0, rule.topN)` and
+   `targetWeight: 1 / rule.topN` raw: topN -1 holds all-but-one, 0/NaN
+   hold nothing (weights Infinity/NaN), 2.7 holds 2 while weights say
+   1/2.7, topN > universe displays a count that can never be held.
+   Builder clamped the rule silently (`Math.min(topN, universe.length)`)
+   but badge/slider/help still showed the unclamped 5 over a 2-stock
+   universe; walk-forward/self-tune grid (2/3/5) could display a tuned
+   "top 5" for a 1-stock universe.
+2. **Listening transient.** Genie status line fell through to
+   "Listening…" whenever Talk was active and not
+   unsupported/mic-denied/thinking/speaking — regardless of the actual
+   `listening` state: shown during Live connecting (before
+   setupComplete; engine also flipped to listening on socket `onopen`),
+   during browser-recognition start (set before `rec.start()`, no
+   `onstart` handling) and retry/reconnect gaps, and stuck after
+   retries ran out.
+
+### Fixes
+
+1. `lib/engine.ts`: new exported `clampTopN(topN, universeSize)` —
+   integer in 1..universeSize (0 only for an empty universe; NaN/
+   -Infinity → 1, +Infinity → whole universe, fractional floors).
+   Applied in `backtest`, `timeMachine`, `todaysSignals` (count +
+   target weight), `walkForward` grid (clamped + deduped, tuned top-N
+   always holdable) and `selfTune` candidates (displayed params =
+   held count). `components/Builder.tsx`: slider max =
+   min(5, universe), badge/help show the effective clamped count with
+   a "Capped at your N selected stocks" note, slider disabled at an
+   empty universe (badge 0). Defaults/reset unchanged (Growth
+   Momentum -23.56% / -27.03%).
+2. `components/Genie.tsx`: explicit `starting` state — status shows
+   "Listening…" only while the mic is actually live; connecting/
+   starting/retry/reconnect/speak-prep show "Starting voice…";
+   ended/errored/exhausted show "Not listening — tap the circle to
+   try again" (manual tap resets the retry budget). Browser
+   recognition sets listening only from `onstart` (or a first result,
+   which proves capture); error/end/End/close clear it. Consent gate
+   and Talk-only preserved; no mic before the agree tap (iOS gesture).
+   `lib/genie-live.ts`: socket `onopen` stays "connecting" — listening
+   only on `setupComplete`; reconnect gaps emit "connecting".
+
+### Verification (local, before the single Preview)
+
+- `npm run audit:check` — **161 assertions PASS** (158 + 3 round-3).
+- `npx tsc --noEmit` — clean. `npm run build` — green.
+- `npm test` (Playwright, production build) — **38/38 PASS**
+  (32 before + 6 new in `tests/fix-round3.spec.ts`: clampTopN edge
+  table 0/-1/-100/99/2.7/0.5/NaN/±Infinity/empty; engine holdings/
+  picks/signals/weights at clamped counts + equivalence to the
+  clamped rule; walkForward/selfTune top-N within 1- and 2-stock
+  universes; Builder slider/badge/help cap incl. empty universe;
+  Genie Live consent → connecting (no Listening) → setupComplete
+  (Listening) → turn → End (cleared); browser voice start (no
+  Listening) → onstart (Listening) → mic-denied (cleared) → End/
+  reopen consent with no transient).
+- Preview verification (headers/labels, minimal GETs) and deployment
+  id/URL are in the builder handoff, not re-pushed after deploy, to
+  avoid a second Preview build.
+
+### Residuals / not claimed
+
+- Real-phone/mic Genie voice (incl. iOS `onstart`/gesture behaviour
+  after consent) still needs independent-tester + parent browser UAT
+  on the Preview; local Playwright uses fake media/mocked Live
+  transport and a controlled recognition stub.
+- Production untouched; promotion and merging to main remain separate
+  approvals after tester pass + parent UAT.

@@ -48,6 +48,24 @@ const MONTH_LABELS = [
   "Oct 2026", "Nov 2026",
 ];
 
+/**
+ * Clamp a rule's holdings count to the valid range for its universe:
+ * an integer in 1..universeSize (0 only when the universe is empty).
+ * Without this, slice(0, topN) silently does nonsense — topN -1 holds
+ * all-but-one, 0/NaN hold nothing, 2.7 holds 2 while 1/topN weights
+ * say otherwise, and topN > universe displays a count that can never
+ * be held. NaN/non-finite-low fall back to 1; +Infinity to the whole
+ * universe. Every engine entry point normalises through here, so the
+ * displayed top-N is always the count actually held.
+ */
+export function clampTopN(topN: number, universeSize: number): number {
+  const size = Math.floor(universeSize);
+  if (!Number.isFinite(size) || size <= 0) return 0;
+  if (topN === Infinity) return size;
+  if (!Number.isFinite(topN)) return 1; // NaN, -Infinity
+  return Math.min(size, Math.max(1, Math.floor(topN)));
+}
+
 function maxDrawdown(curve: number[]): { maxDD: number; peakMonth: number; valleyMonth: number } {
   let peak = -Infinity;
   let peakMonth = 0;
@@ -63,6 +81,7 @@ function maxDrawdown(curve: number[]): { maxDD: number; peakMonth: number; valle
 }
 
 export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult {
+  const topN = clampTopN(rule.topN, rule.universe.length);
   const closes = getCloses();
   let equity = 100;
   const curve = [100];
@@ -79,7 +98,7 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
       .filter((s) => m - 1 >= rule.lookback)
       .map((s) => ({ s, mom: closes[s][m - 1] / closes[s][m - 1 - rule.lookback] - 1 }))
       .sort((a, b) => b.mom - a.mom);
-    const picks = ranked.slice(0, rule.topN).map((x) => x.s);
+    const picks = ranked.slice(0, topN).map((x) => x.s);
     holdingsByMonth.push(picks);
     const newPos: Record<string, { entry: number; weight: number }> = {};
     let monthRet = 0;
@@ -226,12 +245,13 @@ export interface TimeMachineResult {
 }
 
 export function timeMachine(rule: StrategyRule, atMonth: number): TimeMachineResult {
+  const topN = clampTopN(rule.topN, rule.universe.length);
   const closes = getCloses();
   const ranked = rule.universe
     .filter((s) => atMonth >= rule.lookback)
     .map((s) => ({ s, mom: closes[s][atMonth] / closes[s][atMonth - rule.lookback] - 1 }))
     .sort((a, b) => b.mom - a.mom);
-  const picks = ranked.slice(0, rule.topN);
+  const picks = ranked.slice(0, topN);
   const outcomes = [1, 3, 6].map((h) => {
     const later = Math.min(N_MONTHS, atMonth + h);
     if (later === atMonth) return { horizon: h, label: `+${h} mo`, ret: NaN };
@@ -265,8 +285,14 @@ export function walkForward(base: StrategyRule): WalkForwardResult {
   const grid: { lookback: number; stopPct: number; topN: number }[] = [];
   for (const lookback of [3, 6]) {
     for (const stopPct of [0.1, 0.12, 0.15]) {
-      for (const topN of [2, 3, 5]) {
-        grid.push({ lookback, stopPct, topN });
+      for (const rawTopN of [2, 3, 5]) {
+        // Clamp to the universe so the tuned top-N shown is a count
+        // that can actually be held (a 1-stock universe tunes top 1,
+        // never a displayed-but-impossible top 5); dedupe the result.
+        const topN = clampTopN(rawTopN, base.universe.length);
+        if (!grid.some((g) => g.lookback === lookback && g.stopPct === stopPct && g.topN === topN)) {
+          grid.push({ lookback, stopPct, topN });
+        }
       }
     }
   }
@@ -310,11 +336,11 @@ export interface SelfTuneResult {
 export function selfTune(base: StrategyRule): SelfTuneResult {
   const wf = walkForward(base);
   const candidates: { lookback: number; stopPct: number; topN: number }[] = [
-    { lookback: base.lookback, stopPct: base.stopPct, topN: base.topN },
-    { lookback: 3, stopPct: 0.12, topN: 3 },
-    { lookback: 6, stopPct: 0.1, topN: 3 },
-    { lookback: 6, stopPct: 0.15, topN: 5 },
-    { lookback: 3, stopPct: 0.1, topN: 2 },
+    { lookback: base.lookback, stopPct: base.stopPct, topN: clampTopN(base.topN, base.universe.length) },
+    { lookback: 3, stopPct: 0.12, topN: clampTopN(3, base.universe.length) },
+    { lookback: 6, stopPct: 0.1, topN: clampTopN(3, base.universe.length) },
+    { lookback: 6, stopPct: 0.15, topN: clampTopN(5, base.universe.length) },
+    { lookback: 3, stopPct: 0.1, topN: clampTopN(2, base.universe.length) },
     // The walk-forward's best year-1 settings, so the two panels agree.
     { lookback: wf.tuned.lookback, stopPct: wf.tuned.stopPct, topN: wf.tuned.topN },
   ];
@@ -371,13 +397,14 @@ export interface Signal {
 }
 
 export function todaysSignals(strategyId: string, rule: StrategyRule): Signal[] {
+  const topN = clampTopN(rule.topN, rule.universe.length);
   const closes = getCloses();
   const rankAt = (m: number) =>
     rule.universe
       .filter((s) => m >= rule.lookback)
       .map((s) => ({ s, mom: closes[s][m] / closes[s][m - rule.lookback] - 1 }))
       .sort((a, b) => b.mom - a.mom)
-      .slice(0, rule.topN)
+      .slice(0, topN)
       .map((x) => x.s);
   const today = rankAt(N_MONTHS); // latest sample month (Oct 2026), not calendar today
   const prev = rankAt(N_MONTHS - 1);
@@ -394,7 +421,7 @@ export function todaysSignals(strategyId: string, rule: StrategyRule): Signal[] 
     const agreement = agreementTotal - (Math.abs(h) % 2); // total, or one short
     return {
       strategyId, sym: s, price, mom6, mom3, mom12,
-      targetWeight: 1 / rule.topN,
+      targetWeight: topN > 0 ? 1 / topN : 0,
       isNew: !prev.includes(s),
       agreement, agreementTotal,
       entry: price, stop, target,

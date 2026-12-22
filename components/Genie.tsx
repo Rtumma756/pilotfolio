@@ -86,6 +86,7 @@ interface RecognitionLike {
   interimResults: boolean;
   continuous: boolean;
   maxAlternatives: number;
+  onstart: (() => void) | null;
   onresult: ((e: SpeechRecognitionEventLike) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -182,6 +183,13 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
   const [talkMessages, setTalkMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
   const [listening, setListening] = useState(false);
+  /** Voice is starting/reconnecting but the mic is NOT live yet
+   * (Live connecting before setup completes, browser recognition
+   * before its onstart, or a retry gap). The status line must say
+   * "Starting voice…" in this window — never a transient
+   * "Listening…" before consent/mic actually starts, and never a
+   * stuck "Listening…" after end/error/retries run out. */
+  const [starting, setStarting] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [liveTranscript, setLiveTranscript] = useState("");
   const [talkUnsupported, setTalkUnsupported] = useState(false);
@@ -314,6 +322,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     cloudAudioStopRef.current?.();
     cloudAudioStopRef.current = null;
     setListening(false);
+    setStarting(false);
     setSpeaking(false);
     setMicDenied(false);
     micDeniedRef.current = false;
@@ -329,6 +338,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     const rec = recognitionRef.current;
     recognitionRef.current = null;
     if (rec) {
+      rec.onstart = null;
       rec.onresult = null;
       rec.onerror = null;
       rec.onend = null;
@@ -358,6 +368,8 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
 
   function scheduleRestart(ms: number) {
     if (restartTimerRef.current) return;
+    setStarting(true); // retry gap: not listening yet
+    setListening(false);
     restartTimerRef.current = setTimeout(() => {
       restartTimerRef.current = null;
       startListening();
@@ -384,6 +396,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
         if (!res.ok) throw new Error(`tts-${res.status}`);
         const data = (await res.json()) as { audio?: unknown; sampleRate?: unknown };
         if (typeof data?.audio !== "string" || !data.audio) throw new Error("tts-no-audio");
+        setStarting(false);
         setSpeaking(true);
         speakingRef.current = true;
         const stop = playPcmAudio(
@@ -411,6 +424,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
         }
       })
       .catch(() => {
+        setStarting(false);
         stickyNoteRef.current = true;
         setTalkNote("cloudVoiceUnavailable");
         onNoVoice?.();
@@ -449,6 +463,11 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     }
     const chunks = toSpeakableChunks(text);
     const token = ++speakTokenRef.current;
+    // Reply is being prepared (voices may still be loading): not
+    // listening, not yet speaking — status says "Starting voice…"
+    // rather than a false Listening/Not-listening transient.
+    setListening(false);
+    setStarting(true);
     // Voices may still be loading (on iOS getVoices() is often empty
     // at first) — wait for them before deciding the device has none.
     // If End/Stop lands while waiting, the token is stale and nothing speaks.
@@ -462,6 +481,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
       }
       const rate = 0.9;
       let idx = 0;
+      setStarting(false);
       setSpeaking(true);
       speakingRef.current = true;
       const finish = () => {
@@ -558,6 +578,8 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     if (micDeniedRef.current) return;
     const Ctor = getRecognitionCtor();
     if (!Ctor) {
+      setStarting(false);
+      setListening(false);
       setTalkUnsupported(true);
       setTalkNote("unsupported");
       return;
@@ -568,12 +590,25 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     rec.continuous = true;
     rec.maxAlternatives = 1;
     recognitionRef.current = rec;
-    setListening(true);
-    // A sticky note (no voice / Live fallback) survives the resume;
-    // a transient note (e.g. the retry note) clears once listening is
-    // live again.
-    if (!stickyNoteRef.current) setTalkNote(null);
+    // Not listening yet: recognition.start() is async (mic permission
+    // / iOS gesture rules) and may still fail. "Listening…" shows
+    // only from onstart (or a first result, which proves capture).
+    setListening(false);
+    setStarting(true);
+    rec.onstart = () => {
+      if (recognitionRef.current !== rec || !talkActiveRef.current) return;
+      setStarting(false);
+      setListening(true);
+      // A sticky note (no voice / Live fallback) survives the resume;
+      // a transient note (e.g. the retry note) clears once listening
+      // is live again.
+      if (!stickyNoteRef.current) setTalkNote(null);
+    };
     rec.onresult = (e) => {
+      // A result proves the mic is capturing even if onstart never
+      // fired (some browsers) — only now may the status say Listening.
+      setStarting(false);
+      setListening(true);
       let newFinal = "";
       let newInterim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -601,6 +636,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     rec.onerror = (e) => {
       recognitionRef.current = null;
       setListening(false);
+      setStarting(false);
       if (e.error === "aborted") return; // our own Stop/End — stay silent
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         micDeniedRef.current = true;
@@ -621,6 +657,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     rec.onend = () => {
       recognitionRef.current = null;
       setListening(false);
+      setStarting(false);
       // Chrome ends recognition on its own — restart while Talk is active,
       // unless we are mid-turn (speaking) or finalizing a turn.
       if (
@@ -637,6 +674,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     } catch {
       recognitionRef.current = null;
       setListening(false);
+      setStarting(false);
       setTalkNote("retry");
       if (talkActiveRef.current && errCountRef.current < MAX_AUTO_RETRIES) {
         scheduleRestart(1000);
@@ -668,6 +706,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     const rec = recognitionRef.current;
     recognitionRef.current = null;
     if (rec) {
+      rec.onstart = null;
       rec.onresult = null;
       rec.onerror = null;
       rec.onend = null;
@@ -678,6 +717,7 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
       }
     }
     setListening(false);
+    setStarting(false);
     pushTalkMsg("user", q);
     answer(q);
   }
@@ -711,6 +751,8 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
    * typing fallback, so the panel shows the plain notice. */
   function handleLiveFailure(kind: LiveFailureKind) {
     liveSessionRef.current = null;
+    setListening(false);
+    setStarting(false);
     if (kind === "mic-denied") {
       micDeniedRef.current = true;
       setMicDenied(true);
@@ -752,6 +794,8 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
   function startLiveTalk() {
     talkEngineRef.current = "live";
     setVoicePath("live");
+    setListening(false);
+    setStarting(true); // connecting — not listening until setup completes
     const snapshot = buildLiveSnapshot(ctxRef.current);
     lastSnapshotRef.current = snapshot;
     const session = new GenieLiveSession({
@@ -765,12 +809,21 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
       callbacks: {
         onState: (s: LiveVoiceState) => {
           if (s === "listening") {
+            setStarting(false);
             setListening(true);
             setSpeaking(false);
           } else if (s === "speaking") {
+            setStarting(false);
             setSpeaking(true);
             setListening(false);
+          } else if (s === "connecting") {
+            // Token/mic/socket/setup or a reconnect gap: the mic is
+            // not live yet, so never show a transient "Listening…".
+            setListening(false);
+            setSpeaking(false);
+            setStarting(true);
           } else {
+            setStarting(false);
             setListening(false);
             setSpeaking(false);
           }
@@ -814,6 +867,9 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
     setTalkNote(null);
     stickyNoteRef.current = false;
     setTalkActiveBoth(true);
+    setListening(false);
+    setSpeaking(false);
+    setStarting(true);
     setTalkUnsupported(false);
     micDeniedRef.current = false;
     setMicDenied(false);
@@ -867,6 +923,11 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
   const talkNoteText = talkNote ? TALK_NOTE_TEXT[talkNote] : "";
   // When the mic is denied, the status must say so — it must never
   // keep saying "Listening…" while the note says otherwise.
+  // "Listening…" is shown ONLY while the mic is actually live
+  // (Live setup complete / recognition onstart). Connecting,
+  // starting, retry gaps and reconnects say "Starting voice…";
+  // ended/errored/exhausted states say plainly that Genie is not
+  // listening — no transient or stuck "Listening…".
   const talkStatus = talkUnsupported
     ? talkNoteText
     : micDenied
@@ -875,7 +936,11 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
         ? "Genie is thinking…"
         : speaking
           ? "Speaking…"
-          : "Listening…";
+          : listening
+            ? "Listening…"
+            : starting
+              ? "Starting voice…"
+              : "Not listening — tap the circle to try again";
 
   return (
     <>
@@ -1008,7 +1073,10 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
                           if (!liveSessionRef.current) startLiveTalk();
                           return;
                         }
-                        if (!listening) startListening();
+                        if (!listening) {
+                          errCountRef.current = 0;
+                          startListening();
+                        }
                       }}
                       aria-label={talkStatus}
                       data-testid="genie-listen-circle"

@@ -294,8 +294,12 @@ export class GenieLiveSession {
     };
     const callbacks = {
       onopen: () => {
+        // Socket open is not listening yet: audio sent before
+        // setupComplete is not a live session. Stay "connecting"
+        // until setupComplete (handleMessage) flips to listening —
+        // no transient "Listening…" before the mic/session is live.
         this.touchActivity();
-        this.setState("listening");
+        this.setState("connecting");
       },
       onmessage: (msg: LiveServerMessage) => this.handleMessage(msg),
       onerror: (e: unknown) => {
@@ -441,6 +445,7 @@ export class GenieLiveSession {
 
   private async reconnect() {
     if (this.ended) return;
+    this.setState("connecting"); // reconnect gap is not listening
     this.closeSessionOnly();
     this.stopPlayback();
     const tokenResult = await this.opts.fetchToken();

@@ -295,6 +295,22 @@ check("basket bar sits above Genie FAB + safe-area",
 check("Genie FAB/panel safe-area insets",
   css.includes("env(safe-area-inset-bottom") && /\.genie-fab\s*{[^}]*safe-area-inset-bottom/.test(css));
 
+// 8. Re-UAT fix round 3: topN clamp + Genie listening transient.
+check("engine clampTopN exported and used by backtest/timeMachine/signals/walkForward/selfTune",
+  read("lib/engine.ts").includes("export function clampTopN") &&
+  (read("lib/engine.ts").match(/clampTopN\(/g) ?? []).length >= 8 &&
+  !read("lib/engine.ts").includes("slice(0, rule.topN)") &&
+  !read("lib/engine.ts").includes("1 / rule.topN"));
+check("Builder shows effective (clamped) top-N, slider capped by universe",
+  read("components/Builder.tsx").includes("effectiveTopN") &&
+  read("components/Builder.tsx").includes("Math.min(5, universe.length)") &&
+  read("components/Builder.tsx").includes('data-testid="builder-topn-badge"'));
+check("Genie Listening only when mic live (starting state, onstart, setupComplete)",
+  read("components/Genie.tsx").includes('"Starting voice…"') &&
+  read("components/Genie.tsx").includes("rec.onstart") &&
+  read("lib/genie-live.ts").includes('this.setState("connecting")') &&
+  !/onopen: \(\) => \{[^}]*setState\("listening"\)/.test(read("lib/genie-live.ts")));
+
 // --- Logic guard: scoring/backtest inputs unchanged ---------------------------
 // UAT round touched lib/data.ts copy + additive mom12 display field only.
 // Strategy rules, seed and store must be byte-identical in substance.
