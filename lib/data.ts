@@ -250,7 +250,7 @@ export const BROKERS = [
   { name: "E*TRADE", bestFor: "Learning", why: "Best educational content; good charting and paper practice alongside real accounts.", note: "Learn first, trade second." },
   { name: "Robinhood", bestFor: "Simple one-tap trading", why: "Simplest ticket, IRAs plus automated portfolio management in one app.", note: "Keep it simple; watch the lack of depth." },
   { name: "Webull", bestFor: "Practice", why: "Best paper trading of the group — practice with a scorecard before risking real money.", note: "Use practice mode until a paper track record exists." },
-  { name: "Alpaca (paper)", bestFor: "Paper execution via API", why: "$0-commission API-first brokerage with a free paper account. The natural execution layer for pre-computed strategies — you approve, it executes.", note: "Confirm Canadian onboarding before promising it; paper first, live only later." },
+  { name: "Alpaca (paper)", bestFor: "Paper execution via API", why: "$0-commission API-first brokerage with a free paper account. The natural execution layer for pre-computed strategies — you approve, it executes.", note: "Confirm Canadian onboarding before promising it; paper first; no live trading in this Beta." },
 ];
 
 export const ACCOUNT_TYPES = [

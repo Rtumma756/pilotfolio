@@ -1,5 +1,5 @@
 // Paper account — virtual $100k, one-tap trades, GTT orders, replay, journal.
-// Trades and GTT orders are placed through modal tickets with live previews
+// Trades and GTT orders are placed through modal tickets with previews
 // and inline validation; every action confirms with a toast.
 "use client";
 
@@ -180,7 +180,7 @@ export default function Paper() {
           <strong>GTT orders — good-til-triggered, with paired target + stop</strong>
           <span className="no-print">
             <button className="btn btn-sm btn-primary me-2" onClick={() => setGttOpen(true)}>New GTT order</button>
-            <button className="btn btn-sm btn-outline-primary" onClick={() => toastResult(checkTriggers().join(" "))}>Check triggers now</button>
+            <button className="btn btn-sm btn-outline-primary" onClick={() => toastResult(checkTriggers().join(" "))}>Check triggers vs sample closes</button>
           </span>
         </div>
         <div className="card-body">

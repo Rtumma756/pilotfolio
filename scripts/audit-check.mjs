@@ -141,6 +141,18 @@ check("lab focus deep link #lab/<strategy>", page.includes("window.location.hash
 check("Canada broker caveat present", read("components/Learn.tsx").includes("Canada note:"));
 check("Canada caveat: verify eligibility", read("components/Learn.tsx").includes("verify Canadian eligibility"));
 
+
+// --- Re-UAT fix round 2026-12-22 ---------------------------------------------
+check("focus trap hook (Tab cycle + restore)", src.includes("useFocusTrap") && src.includes('e.key !== "Tab"') && src.includes("opener?.focus"));
+check("modal+drawer use focus trap", (read("components/ui.tsx").match(/useFocusTrap\(open, onClose\)/g) ?? []).length === 2);
+check("modal body scrolls, header/footer fixed (no GTT clip)", /\.pf-modal-card\s*{[^}]*flex-direction:\s*column[^}]*max-height:\s*calc\(100dvh/.test(css) && /\.pf-modal-card \.modal-body\s*{[^}]*overflow-y:\s*auto/.test(css));
+check("dark alert/table light remapped", css.includes('[data-bs-theme="dark"] .alert-light') && css.includes('[data-bs-theme="dark"] .table-light'));
+check("dark muted contrast raised", /\[data-bs-theme="dark"\] \.text-muted[\s\S]*?color:\s*#b6c2d2/.test(css));
+check("no stale wording: Latest sample picks / Check triggers now", !src.includes("Latest sample picks") && !src.includes("Check triggers now"));
+check("signals price single source lastClose", read("components/Signals.tsx").includes("fmtPrice(lastClose(sig.sym))") && read("lib/engine.ts").includes("const price = lastClose(s)"));
+check("AMD anchor $219 sample close", read("lib/data.ts").includes("end: 219"));
+check("confirm paper buy modal (no one-tap)", read("components/Signals.tsx").includes("Confirm paper buy —") && read("components/Signals.tsx").includes("setPendingBuy(sig)") && !read("components/Signals.tsx").includes("buySignal(sig)"));
+
 // --- Logic guard: scoring/backtest inputs unchanged ---------------------------
 // UAT round touched lib/data.ts copy + additive mom12 display field only.
 // Strategy rules, seed and store must be byte-identical in substance.

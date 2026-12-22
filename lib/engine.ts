@@ -3,7 +3,7 @@
 // Monthly engine: Oct 2024 start close + 24 monthly closes to Oct 2026. All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------
-import { getCloses, N_MONTHS, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";
+import { getCloses, lastClose, N_MONTHS, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";
 
 export interface StopEvent {
   sym: string;
@@ -335,7 +335,7 @@ export function todaysSignals(strategyId: string, rule: StrategyRule): Signal[] 
   const today = rankAt(N_MONTHS); // latest sample month (Oct 2026), not calendar today
   const prev = rankAt(N_MONTHS - 1);
   return today.map((s) => {
-    const price = closes[s][N_MONTHS];
+    const price = lastClose(s); // single source: same Oct 2026 sample close everywhere (e.g. AMD $219.00)
     const mom6 = closes[s][N_MONTHS] / closes[s][N_MONTHS - 6] - 1;
     const mom3 = closes[s][N_MONTHS] / closes[s][N_MONTHS - 3] - 1;
     const mom12 = closes[s][N_MONTHS] / closes[s][N_MONTHS - 12] - 1;

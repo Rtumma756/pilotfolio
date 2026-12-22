@@ -468,3 +468,69 @@ input[type="range"].form-range {
     color: #000 !important;
   }
 }
+
+/* --- Re-UAT fix 2026-12-22: modal clip, dark contrast -------------------- */
+/* GTT/trade dialogs clipped on short/phone viewports: card is a flex column
+   capped to the dynamic viewport; only the body scrolls, header/footer
+   (Cancel / Arm / Confirm) always stay visible. */
+.pf-modal-overlay {
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+.pf-modal-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
+}
+.pf-modal-card .modal-header,
+.pf-modal-card .modal-footer {
+  flex: none;
+  background-color: var(--bs-body-bg);
+}
+.pf-modal-card .modal-body {
+  overflow-y: auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+.pf-modal-card .modal-footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pf-drawer {
+  max-height: 100dvh;
+}
+
+/* Dark contrast: Bootstrap light surfaces (alert-light/table-light/bg-light)
+   stay near-white in dark mode and wash out text. Remap to theme surfaces. */
+[data-bs-theme="dark"] .alert-light,
+[data-bs-theme="dark"] .table-light,
+[data-bs-theme="dark"] .table-light > th,
+[data-bs-theme="dark"] .table-light > td,
+[data-bs-theme="dark"] .bg-light,
+[data-bs-theme="dark"] .text-bg-light {
+  background-color: var(--bs-tertiary-bg) !important;
+  color: var(--bs-body-color) !important;
+  border-color: var(--bs-border-color) !important;
+}
+[data-bs-theme="dark"] .text-muted,
+[data-bs-theme="dark"] .form-text {
+  color: #b6c2d2 !important;
+}
+[data-bs-theme="dark"] .btn-outline-secondary {
+  color: #cbd5e1;
+  border-color: #64748b;
+}
+[data-bs-theme="dark"] .btn-outline-primary {
+  color: #93c5fd;
+  border-color: #3b82f6;
+}
+[data-bs-theme="dark"] .card,
+[data-bs-theme="dark"] .modal-content {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] .badge.bg-light,
+[data-bs-theme="dark"] .badge.text-dark {
+  color: var(--bs-body-color) !important;
+}

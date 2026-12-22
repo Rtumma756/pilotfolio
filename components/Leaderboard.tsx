@@ -1,4 +1,4 @@
-// Leaderboard — six strategies, live paper record + hypothetical backtests.
+// Leaderboard — six strategies, sample paper record + hypothetical backtests.
 // Sortable columns; strategy detail opens in a slide-in drawer.
 "use client";
 
@@ -152,7 +152,7 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
               {detail.s.rebalance.toLowerCase()} rebalance. {Math.round(detail.s.rule.stopPct * 100)}% stop per position.
               Universe: {detail.s.rule.universe.join(", ")}.
             </p>
-            <h3 className="h6">Latest sample picks — as of Oct 2026 closes</h3>
+            <h3 className="h6">Sample picks — Oct 2026 closes (stale snapshot)</h3>
             <p className="small text-muted">
               The names the rule picks on the last sample month (Oct 2026 closes; snapshot
               as of {DATA_AS_OF} — stale sample, not live prices). This is the strategy&apos;s

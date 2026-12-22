@@ -38,7 +38,7 @@ function LessonVisual({ kind }: { kind: string }) {
           <text x="53" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#64748b">Past</text>
           <text x="53" y="44" textAnchor="middle" fontSize="10" fill="#64748b">Backtest</text>
           <rect x="104" y="10" width="86" height="44" rx="6" fill="none" stroke="#2563eb" strokeWidth="2" />
-          <text x="147" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2563eb">Now →</text>
+          <text x="147" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2563eb">Sample →</text>
           <text x="147" y="44" textAnchor="middle" fontSize="10" fill="#2563eb">Paper trading</text>
         </svg>
       );

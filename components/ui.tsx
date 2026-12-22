@@ -2,7 +2,7 @@
 // theme toggle. Presentation only — no figures or engine logic live here.
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePaper } from "../lib/store";
 
 export function Disclaimer({ compact = false }: { compact?: boolean }) {
@@ -271,6 +271,42 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+
+// Focus trap for modal/drawer: initial focus inside, Tab/Shift+Tab cycle,
+// Escape closes, focus returns to opener on close.
+function useFocusTrap(open: boolean, onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const root = ref.current;
+    const focusables = () => Array.from(root?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) ?? []).filter((el) => el.offsetParent !== null);
+    const first = focusables()[0];
+    (first ?? root)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) { e.preventDefault(); root?.focus(); return; }
+      const firstEl = items[0], lastEl = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+      else if (!root?.contains(document.activeElement)) { e.preventDefault(); firstEl.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+      opener?.focus?.();
+    };
+  }, [open, onClose]);
+  return ref;
+}
+
 // --- Modal ------------------------------------------------------------------
 export function Modal({
   open,
@@ -287,23 +323,13 @@ export function Modal({
   footer?: React.ReactNode;
   wide?: boolean;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
+  const trapRef = useFocusTrap(open, onClose);
   if (!open) return null;
   return (
     <div className="pf-modal-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div
+        ref={trapRef}
+        tabIndex={-1}
         className="modal-content pf-modal-card"
         style={{ maxWidth: wide ? 720 : 540 }}
         onClick={(e) => e.stopPropagation()}
@@ -331,23 +357,11 @@ export function Drawer({
   title: string;
   children: React.ReactNode;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
+  const trapRef = useFocusTrap(open, onClose);
   if (!open) return null;
   return (
     <div className="pf-drawer-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="pf-drawer" onClick={(e) => e.stopPropagation()}>
+      <div ref={trapRef} tabIndex={-1} className="pf-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
           <h2 className="h5 mb-0">{title}</h2>
           <button type="button" className="btn-close" aria-label="Close panel" onClick={onClose} />

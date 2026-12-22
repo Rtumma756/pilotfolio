@@ -5,7 +5,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { DATA_AS_OF, STRATEGIES, TICKER_MAP, fmtPct, fmtPrice } from "../lib/data";
+import { DATA_AS_OF, STRATEGIES, TICKER_MAP, fmtMoney, fmtPct, fmtPrice, lastClose } from "../lib/data";
 import { todaysSignals, Signal } from "../lib/engine";
 import { usePaper } from "../lib/store";
 import { Disclaimer, Modal, ModeNote, PremiumBadge, SectionTitle, useToast } from "./ui";
@@ -15,6 +15,7 @@ export default function Signals() {
   const toast = useToast();
   const [basket, setBasket] = useState<Record<string, boolean>>({});
   const [basketOpen, setBasketOpen] = useState(false);
+  const [pendingBuy, setPendingBuy] = useState<Signal | null>(null);
   const [watchInput, setWatchInput] = useState("");
 
   const all = useMemo(() => STRATEGIES.map((s) => ({ s, signals: todaysSignals(s.id, s.rule) })), []);
@@ -31,7 +32,7 @@ export default function Signals() {
     for (const { signals } of all) {
       for (const sig of signals) {
         if (basket[`${sig.strategyId}:${sig.sym}`]) {
-          items.push({ sym: sig.sym, weight: sig.targetWeight, price: sig.price, strategyId: sig.strategyId });
+          items.push({ sym: sig.sym, weight: sig.targetWeight, price: lastClose(sig.sym), strategyId: sig.strategyId });
         }
       }
     }
@@ -47,10 +48,14 @@ export default function Signals() {
     return total;
   }, [basketItems]);
 
-  const buySignal = (sig: Signal) => {
-    const qty = Math.max(1, Math.floor((100000 * sig.targetWeight) / sig.price));
-    const msg = buy(sig.sym, qty, `Sample signal (as of Nov 25, 2026) — ${STRATEGY_MAP_NAME(sig.strategyId)}`);
+  const pendingQty = pendingBuy ? Math.max(1, Math.floor((100000 * pendingBuy.targetWeight) / lastClose(pendingBuy.sym))) : 0;
+  const pendingPrice = pendingBuy ? lastClose(pendingBuy.sym) : 0;
+  const pendingCost = pendingQty * pendingPrice;
+  const confirmBuySignal = () => {
+    if (!pendingBuy) return;
+    const msg = buy(pendingBuy.sym, pendingQty, `Sample signal (as of Nov 25, 2026) — ${STRATEGY_MAP_NAME(pendingBuy.strategyId)}`);
     toast(msg, msg.startsWith("Bought") ? "success" : "danger");
+    setPendingBuy(null);
   };
 
   const toggleBasket = (key: string, sym: string) => {
@@ -88,7 +93,7 @@ export default function Signals() {
               <thead className="table-light">
                 <tr>
                   <th>Stock</th>
-                  <th className="text-end">Price</th>
+                  <th className="text-end">Sample close (Oct 2026)</th>
                   <th className="text-end">{s.rule.lookback}-mo momentum (ranking basis)</th>
                   <th className="text-end">Target weight</th>
                   <th className="text-center">Model agreement</th>
@@ -109,7 +114,7 @@ export default function Signals() {
                         {sig.isNew && <span className="badge bg-info ms-1">New vs prior month</span>}
                         {flag && <span className="badge bg-secondary ms-1">{flag}</span>}
                       </td>
-                      <td className="text-end">{fmtPrice(sig.price)}</td>
+                      <td className="text-end">{fmtPrice(lastClose(sig.sym))}</td>
                       <td className={`text-end ${(s.rule.lookback === 12 ? sig.mom12 : s.rule.lookback === 3 ? sig.mom3 : sig.mom6) >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(s.rule.lookback === 12 ? sig.mom12 : s.rule.lookback === 3 ? sig.mom3 : sig.mom6, 1)}</td>
                       <td className="text-end">{fmtPct(sig.targetWeight, 1)}</td>
                       <td className="text-center">
@@ -127,7 +132,7 @@ export default function Signals() {
                         <span className="text-success">{fmtPrice(sig.target)}</span>
                       </td>
                       <td className="text-nowrap no-print">
-                        <button className="btn btn-sm btn-primary me-1" onClick={() => buySignal(sig)}>
+                        <button className="btn btn-sm btn-primary me-1" onClick={() => setPendingBuy(sig)}>
                           Paper buy
                         </button>
                         <label className="pf-check-target" title="Add to basket">
@@ -171,6 +176,35 @@ export default function Signals() {
           </div>
         </div>
       )}
+
+      {/* Confirm single paper buy — no one-tap buys */}
+      <Modal
+        open={pendingBuy !== null}
+        onClose={() => setPendingBuy(null)}
+        title={pendingBuy ? `Confirm paper buy — ${pendingBuy.sym}` : "Confirm paper buy"}
+        footer={
+          <>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setPendingBuy(null)}>Cancel</button>
+            <button type="button" className="btn btn-primary" disabled={!pendingBuy || pendingCost > state.cash} onClick={confirmBuySignal}>
+              Confirm paper buy — {fmtMoney(pendingCost)}
+            </button>
+          </>
+        }
+      >
+        {pendingBuy && (
+          <>
+            <div className="alert alert-light border mb-0">
+              <div className="d-flex justify-content-between"><span>Shares</span><strong>{pendingQty} × {pendingBuy.sym}</strong></div>
+              <div className="d-flex justify-content-between"><span>Sample close (Oct 2026; snapshot Nov 25, 2026 — stale)</span><strong>{fmtPrice(pendingPrice)}</strong></div>
+              <div className="d-flex justify-content-between"><span>Total cost</span><strong>{fmtMoney(pendingCost)}</strong></div>
+              <div className="d-flex justify-content-between"><span>Paper cash available</span><strong>{fmtMoney(state.cash)}</strong></div>
+              <div className="d-flex justify-content-between"><span>Cash after this buy</span><strong className={state.cash - pendingCost < 0 ? "text-danger" : ""}>{fmtMoney(state.cash - pendingCost)}</strong></div>
+            </div>
+            {pendingCost > state.cash && <div className="alert alert-danger py-2 mt-3 mb-0" role="alert">Not enough paper cash for this buy.</div>}
+            <p className="small text-muted mt-3 mb-0">Paper-only — this places no live order and touches no real money. Not investment advice.</p>
+          </>
+        )}
+      </Modal>
 
       {/* Basket preview modal */}
       <Modal
