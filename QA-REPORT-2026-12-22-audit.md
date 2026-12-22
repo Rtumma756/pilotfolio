@@ -472,3 +472,69 @@ untouched, one Preview max.
   transport and a controlled recognition stub.
 - Production untouched; promotion and merging to main remain separate
   approvals after tester pass + parent UAT.
+
+## Escape on Genie consent gate (2026-12-22, branch pilotfolio-reconcile-main-20261222)
+
+Parent task: Escape while the Genie consent gate is open must close
+it exactly like "Not now". Preview only, no promotion, no main
+merge, production untouched, one Preview deploy.
+
+### Root cause
+
+The Genie panel (`components/Genie.tsx`) is a custom `<section>`
+dialog with no keyboard handler at all — unlike Modal/Drawer
+(`components/ui.tsx`), which get Escape + focus-return from
+`useFocusTrap`. Pressing Escape on the consent gate therefore did
+nothing; only "Not now" / the ✕ button closed it, and focus was
+lost to `<body>` because the "Talk to Genie" opener unmounts while
+the panel is open.
+
+### Fix (commit 747731b)
+
+- `components/Genie.tsx`: shared `declineConsent()` for "Not now"
+  and Escape — closes the panel, starts no mic/Live session,
+  records/grants no consent (none is stored anywhere; consent is
+  re-asked every session), and returns focus to the "Talk to
+  Genie" opener once it remounts (`fabRef` + restore flag).
+- Escape listener is scoped to the consent gate only (panel open,
+  no Talk session live, not minimized): Escape during a live Talk
+  session keeps its previous no-op behaviour (End call ends it),
+  and the handler stands down while a modal/drawer overlay is
+  present so that surface's focus trap owns Escape (no double
+  close). Talk-only Genie, Beta/paper-only/not-advice and stale
+  Nov 25, 2026 labels unchanged; always free.
+- `tests/genie.spec.ts`: new regression test — Escape from inside
+  the gate closes it with focus on the opener, zero `getUserMedia`
+  calls, zero token-route requests, no Live mock connected; reopen
+  re-asks consent; Escape during a live (mocked) session does not
+  end/close it; End returns to consent; a Leaderboard drawer open
+  above the gate owns the first Escape (drawer closes, gate stays),
+  the second Escape declines the gate with focus restored.
+- `scripts/audit-check.mjs`: +2 assertions (gate-scoped Escape +
+  stand-down + focus restore; regression test present).
+
+### Verification
+
+- `npm run audit:check` — **163 assertions PASS** (161 + 2).
+- `npx tsc --noEmit` — clean. `npm run build` — green.
+- `npm test` (Playwright, production build) — **39/39 PASS**
+  (38 before + 1 new Escape consent test).
+- One Preview deploy from the single branch push of 747731b:
+  https://pilotfolio-1xbge4q8c-rtumma756.vercel.app
+  (deployment `dpl_AjDDRedrx3AnjFfQ39hqRb3UQ7tb`, target null,
+  READY). Minimal GETs only: `/` 200 and `/app` 200, security
+  headers present (CSP, X-Frame-Options DENY, nosniff,
+  Referrer-Policy, Permissions-Policy microphone=(self) with
+  camera/geolocation denied, HSTS, COOP/CORP same-origin, no
+  X-Powered-By), Beta / Paper-only / not-investment-advice /
+  Nov 25, 2026 stale labels present on both, title carries
+  "(Beta) … Paper-only, not investment advice".
+- This QA update is a docs-only `[skip ci]` commit — no redeploy.
+
+### Residuals / not claimed
+
+- Independent-tester verdict on the Preview is still owed (parent
+  task); local Playwright uses fake media/mocked Live transport.
+- Real-phone/mic Genie voice unchanged and still unclaimed.
+- Production untouched; promotion and merging to main remain
+  separate approvals after tester pass + parent UAT.
