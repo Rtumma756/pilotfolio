@@ -71,7 +71,7 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
     <div>
       <SectionTitle
         title="Strategy leaderboard"
-        sub="Six AI-model strategies, ranked by 2-year hypothetical backtest return (Oct 2024 – Oct 2026 monthly closes; bundled sample snapshot as of Nov 25, 2026 — stale, not live)."
+        sub="Six sample AI-model strategies, ranked by 2-year hypothetical backtest return (Oct 2024 – Oct 2026 monthly closes; bundled sample snapshot as of Nov 25, 2026 — stale, not live AI picks)."
       />
       <Disclaimer />
       <ModeNote />

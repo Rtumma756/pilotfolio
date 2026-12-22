@@ -33,9 +33,9 @@ const src = srcFiles.map(read).join("\n");
 
 // Mutating surface is exactly the two Genie API routes from main (token
 // mint + TTS; key server-side only). Any other API route appearing means
-// this check + CSP must be re-audited before shipping. Residual (pre-
-// existing on main, not introduced by the reconcile): those routes have
-// no Origin/Sec-Fetch-Site guard or body cap — see QA report.
+// this check + CSP must be re-audited before shipping. Both routes sit
+// behind lib/api-guard.ts (InvestEasy-style same-origin/CSRF + JSON-only
+// + body cap) — asserted below.
 check("app/api is exactly the two Genie routes",
   existsSync(join(root, "app/api/genie-live-token/route.ts")) &&
   existsSync(join(root, "app/api/genie-tts/route.ts")) &&
@@ -170,6 +170,41 @@ check("no stale wording: Latest sample picks / Check triggers now", !src.include
 check("signals price single source lastClose", read("components/Signals.tsx").includes("fmtPrice(lastClose(sig.sym))") && read("lib/engine.ts").includes("const price = lastClose(s)"));
 check("AMD anchor $219 sample close", read("lib/data.ts").includes("end: 219"));
 check("confirm paper buy modal (no one-tap)", read("components/Signals.tsx").includes("Confirm paper buy —") && read("components/Signals.tsx").includes("setPendingBuy(sig)") && !read("components/Signals.tsx").includes("buySignal(sig)"));
+
+// --- Genie API guard (403/415/413) + honesty scrub 2026-12-22 -----------------
+const guard = read("lib/api-guard.ts");
+check("api-guard: cross-site 403 (Origin + Sec-Fetch-Site)",
+  guard.includes('fetchSite === "cross-site"') && guard.includes("status: 403"));
+check("api-guard: JSON-only 415", guard.includes("status: 415") && guard.includes("application\\/json"));
+check("api-guard: streaming body cap 413", guard.includes("status: 413") && guard.includes("total > maxBytes"));
+check("api-guard: no-Origin allowed (browser always sends Origin on POST)",
+  guard.includes("Requests with no origin signal at all"));
+for (const [route, cap] of [["app/api/genie-live-token/route.ts", "MAX_BODY_BYTES = 1024"],
+                            ["app/api/genie-tts/route.ts", "MAX_BODY_BYTES = 32 * 1024"]]) {
+  const r = read(route);
+  check(`${route} guarded with cap`, r.includes("readGuardedJsonBody(req, MAX_BODY_BYTES)") && r.includes(cap));
+}
+check("token client sends JSON body (guard-compatible)",
+  read("components/Genie.tsx").includes('headers: { "Content-Type": "application/json" },\n        body: "{}",'));
+check("guard behaviour tests present (403/415/413)",
+  read("tests/genie.spec.ts").includes("Genie API guard: cross-site 403, non-JSON 415, oversized 413"));
+// Honesty: confirm-first (confirm modal exists), free Beta (premium-flagged
+// later, no billing), sample/hypothetical strategies on stale Nov 25 data,
+// never live AI picks. "one-tap" survives only describing Robinhood itself
+// and in a negation comment; "today's signals" only as a Genie keyword.
+check("no one-tap app claim", !/one-tap (paper|trades|buy|ticket)/i.test(src));
+check("confirm-first wording on landing", landing.includes("Confirm-first paper trades"));
+check("no 'Free and premium' claim", !src.includes("Free and premium") && !read("package.json").includes("free and premium") && !read("README.md").includes("Free and premium"));
+check("metadata: free Beta, premium-flagged later, no billing",
+  layout.includes("Free Beta") && layout.includes("premium-flagged for later, no billing in this Beta"));
+check("metadata: sample/hypothetical, stale Nov 25, not live AI picks",
+  layout.includes("sample/hypothetical AI-model") && layout.includes("Nov 25, 2026 — not live AI picks"));
+check("landing H1 qualified sample", landing.includes("Six sample AI-model strategies. One paper portfolio."));
+check("landing lead qualified + not live AI picks", landing.includes("sample/hypothetical AI-model strategies") && landing.includes("not live AI picks"));
+check("app lead qualified + not live AI picks", page.includes("sample/hypothetical AI-model strategies") && page.includes("not live AI picks"));
+check("no unqualified 'Six AI-model strategies' headline", !src.includes("Six AI-model strategies"));
+check("Beta/paper-only/not-advice/stale labels intact",
+  landing.includes("Beta · Paper-only") && page.includes("not investment advice") && src.includes("stale, not live, no daily refresh"));
 
 // --- Logic guard: scoring/backtest inputs unchanged ---------------------------
 // UAT round touched lib/data.ts copy + additive mom12 display field only.

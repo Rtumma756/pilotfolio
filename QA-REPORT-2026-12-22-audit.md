@@ -260,3 +260,58 @@ origin generativelanguage.googleapis.com, mic self-only).
 - `'unsafe-inline'` script/style remains (Next bootstrap + inline styles).
 - Production untouched; promotion and merging to main remain separate
   approvals after tester pass + parent UAT.
+
+## Reconcile UAT fix round (2026-12-22, branch pilotfolio-reconcile-main-20261222)
+
+Parent UAT findings fixed on the reconcile branch; Preview only, no
+promotion, main untouched, one Preview deploy (single branch push).
+
+1. **Genie API guard** — `lib/api-guard.ts` ported verbatim from
+   InvestEasy and wired into both mutating routes
+   (`POST /api/genie-live-token` cap 1 KB, `POST /api/genie-tts` cap
+   32 KB): same-origin/CSRF (mismatched `Origin`, or
+   `Sec-Fetch-Site: cross-site`/`same-site`) → 403; non-JSON
+   content type → 415; oversized body (declared or streamed) → 413.
+   No-Origin requests (curl/server tests) allowed, consistent with
+   InvestEasy — browsers always send `Origin` on POST fetch, so the
+   CSRF/quota-burn vector is closed. Token client now sends a JSON
+   body (`{}`) so Talk stays guard-compatible. Key handling unchanged:
+   server env only, never printed/stored/echoed. This supersedes the
+   "no Origin guard" residual noted above.
+2. **Honesty scrub (landing / app / metadata)** — "One-tap paper
+   trades" → "Confirm-first paper trades" (confirm modal is the real
+   flow; also Learn/Paper/README/QUALITY-BAR). Metadata, package
+   description and README: "Free and premium" → free Beta,
+   premium-flagged for later, no billing. AI-model strategies
+   qualified everywhere they headline (landing H1/lead/steps/features/
+   proof band, app Home lead/steps, Leaderboard sub, metadata) as
+   sample/hypothetical on stale Nov 25, 2026 data, "not live AI
+   picks". Remaining "one-tap" mentions describe Robinhood itself in
+   the broker-fit guide, not this app; "today's signals" remains only
+   as a Genie keyword for user phrasing. Beta / paper-only /
+   not-investment-advice / stale labels intact and asserted.
+
+### Verification (local, before the single Preview push)
+
+- `npm run audit:check` — all assertions PASS, incl. new guard
+  (403/415/413 wiring + caps + client JSON) and honesty-string checks.
+- `npx tsc --noEmit` — clean. `npm run build` — green.
+- `npm test` (Playwright, production build) — **27/27 PASS**, incl. new
+  guard behaviour test (cross-site Origin 403, Sec-Fetch-Site 403,
+  text/plain 415, 40 KB body 413 on both routes; no-Origin JSON passes
+  the guard to the route's 503) and hero honesty assertions. First run
+  hit a stale pre-fix server reused on :3100 (25 failures, all
+  stale-build artefacts); killed it and reran clean in 24s.
+- Preview verification (headers/labels, minimal GETs) and deployment
+  id/URL are in the builder handoff, not re-pushed after deploy, to
+  avoid a second Preview build.
+
+### Residuals / not claimed
+
+- Guard is same-origin + JSON + cap only: no auth, no rate limit
+  beyond the free-tier upstream 429 mapping. A same-origin visitor can
+  still mint tokens / synthesise speech within free-tier quota.
+- Real-phone/mic Genie voice still needs independent-tester + parent
+  browser UAT on the Preview.
+- Production untouched; promotion and merging to main remain separate
+  approvals after tester pass + parent UAT.

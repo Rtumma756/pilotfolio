@@ -2,7 +2,7 @@
   "name": "pilotfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Strategy Lab — DIY portfolio management: free and premium AI-model portfolio strategies, paper-only, with 2-year backtests, time machine and self-tuning. Facilitator tool, not investment advice.",
+  "description": "Strategy Lab — DIY portfolio management (free Beta): six sample/hypothetical AI-model portfolio strategies (premium-flagged for later, no billing) on stale Nov 25, 2026 sample data, not live AI picks; paper-only, with 2-year backtests, time machine and self-tuning. Facilitator tool, not investment advice.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

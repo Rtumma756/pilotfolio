@@ -28,7 +28,7 @@ Deploy: git push (Git-linked Vercel project).
 The root URL `/` is a landing page (pattern W6 in
 `~/workspace/design-templates/TEMPLATES.md`, Clario dashboard-visual hero,
 Saasbright proof rhythm): sticky nav with a Launch app CTA, hero
-("Six AI-model strategies. One paper portfolio.") with the top strategy's
+("Six sample AI-model strategies. One paper portfolio.") with the top strategy's
 real backtest equity curve, a proof band, how-it-works in 3 steps, six
 short feature cards, the free note, and a closing CTA. The app itself
 lives at `/app`, one click away, unchanged. Every figure on the landing
@@ -86,7 +86,7 @@ that the landing page's worst-drawdown figure matches the leaderboard.
 
 ## Proven good — with evidence
 
-1. **Six AI-model strategies, leaderboard, $100k paper account.**
+1. **Six sample AI-model strategies, leaderboard, $100k paper account.**
    Built Nov 28, 2026; live at https://pilotfolio.vercel.app.
    Leaderboard ranks all six by 2-year hypothetical backtest return
    and shows max drawdown, annualised volatility and estimated
@@ -129,7 +129,7 @@ that the landing page's worst-drawdown figure matches the leaderboard.
    "Signals only — not investment advice". Talk is ephemeral: no
    transcript in any storage, before or after reload. Covered by
    9 Playwright tests in `tests/genie.spec.ts`.
-8. **Paper account: basket + GTT.** One-tap trades, basket-order
+8. **Paper account: basket + GTT.** Confirm-first trades, basket-order
    previews with total cost up front, GTT-style conditional orders
    with paired target/stop, historical replay, realised-vs-unrealised
    reports with a Canada-shaped account summary (TFSA / RRSP /

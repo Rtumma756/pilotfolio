@@ -669,7 +669,7 @@ export function answerQuestion(text: string, ctx: GenieContext): { text: string 
 /**
  * Compact live snapshot for the Gemini Live session: the six strategies
  * with their verified backtest totals and drawdowns (including the honest
- * Growth Momentum caveat), today's top signals, the paper balance and
+ * Growth Momentum caveat), top sample signals (stale Nov 25, 2026), the paper balance and
  * GTT state, the biggest monthly movers, and the ANT note. Seeded into
  * the session system instruction at connect and re-pushed when the
  * paper state changes mid-conversation. Never invents numbers: when

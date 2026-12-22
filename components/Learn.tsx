@@ -149,7 +149,7 @@ export default function Learn() {
             <li><strong>Schwab-style:</strong> paper trading with historical replay (see the Paper account).</li>
             <li><strong>IBKR-style:</strong> conditional orders (GTT with paired target + stop) and near-zero FX display for CAD totals.</li>
             <li><strong>E*TRADE-style:</strong> education embedded per module (this page).</li>
-            <li><strong>Robinhood-style:</strong> one-tap paper ticket from any signal.</li>
+            <li><strong>Robinhood-style:</strong> confirm-first paper ticket from any sample signal.</li>
             <li><strong>Webull-style:</strong> practice-mode scorecard — your paper record is the scorecard.</li>
           </ul>
         </div>

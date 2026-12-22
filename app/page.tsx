@@ -56,7 +56,7 @@ const STEPS = [
   {
     n: "1",
     title: "Pick a strategy",
-    line: "Six AI-model strategies, ranked by their 2-year backtest.",
+    line: "Six sample AI-model strategies, ranked by hypothetical 2-year backtest (stale Nov 25, 2026 data).",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Bars ranking three strategies, best first">
         <rect x="20" y="34" width="34" height="24" rx="3" fill="#2563eb" />
@@ -71,7 +71,7 @@ const STEPS = [
   {
     n: "2",
     title: "See the sample signals",
-    line: "Each pick shows entry, stop and target — nothing to guess.",
+    line: "Each sample signal shows entry, stop and target — nothing to guess.",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Entry, stop and target levels on a rising price line">
         <line x1="10" x2="190" y1="14" y2="14" stroke="#16a34a" strokeWidth="1.5" strokeDasharray="5 3" />
@@ -101,7 +101,7 @@ const STEPS = [
 const FEATURES = [
   {
     title: "Six strategies, ranked",
-    line: "AI-model strategies on one leaderboard, best backtest first.",
+    line: "Sample AI-model strategies on one leaderboard, best hypothetical backtest first — not live AI picks.",
     icon: (
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
     ),
@@ -115,7 +115,7 @@ const FEATURES = [
   },
   {
     title: "$100k paper account",
-    line: "One-tap paper trades, basket previews, GTT target + stop.",
+    line: "Confirm-first paper trades, basket previews, GTT target + stop.",
     icon: (
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" stroke="#2563eb" strokeWidth="2" fill="none" /><path d="M3 10h18M7 15h4" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" /></svg>
     ),
@@ -170,10 +170,10 @@ export default function Landing() {
         {/* Hero (W6 + Clario): headline + one-line value + dual CTA + dashboard visual */}
         <section className="text-center py-4 py-lg-5 hero-anim">
           <p><span className="badge text-bg-warning me-1">Beta</span><span className="badge text-bg-light border">Free · Paper-only · Not investment advice · Stale sample data</span></p>
-          <h1 className="display-6 fw-bold mb-2">Six AI-model strategies. One paper portfolio.</h1>
+          <h1 className="display-6 fw-bold mb-2">Six sample AI-model strategies. One paper portfolio.</h1>
           <p className="lead mb-3 mx-auto" style={{ maxWidth: 640 }}>
-            Strategy Lab ranks six AI-model strategies on 2-year backtests — then lets you
-            practise them with $100,000 of virtual money on stale bundled sample data (as of Nov 25, 2026 — not live). No real money, no broker.
+            Strategy Lab ranks six sample/hypothetical AI-model strategies on 2-year backtests — then lets you
+            practise them with $100,000 of virtual money on stale bundled sample data (as of Nov 25, 2026 — not live AI picks). No real money, no broker.
           </p>
           <div className="d-flex flex-column flex-sm-row gap-2 justify-content-center">
             <Link href="/app" className="btn btn-primary btn-lg">Launch app</Link>
@@ -199,7 +199,7 @@ export default function Landing() {
           <div className="col-6 col-md-3">
             <div className="card h-100"><div className="card-body py-3">
               <div className="h4 mb-0">{STRATEGIES.length}</div>
-              <div className="small text-muted">AI-model strategies</div>
+              <div className="small text-muted">Sample AI-model strategies</div>
             </div></div>
           </div>
           <div className="col-6 col-md-3">

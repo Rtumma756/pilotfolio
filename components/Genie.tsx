@@ -678,7 +678,11 @@ export default function Genie({ ctx, onOpenChange }: { ctx: GenieContext; onOpen
    * reaches the browser — the route returns a token only. */
   async function fetchLiveToken(): Promise<{ token?: string; error?: string }> {
     try {
-      const res = await fetch("/api/genie-live-token", { method: "POST" });
+      const res = await fetch("/api/genie-live-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
       if (!res.ok) {
         if (res.status === 503) return { error: "no-key" };
         if (res.status === 429) return { error: "rate-limited" };

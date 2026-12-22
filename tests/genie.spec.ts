@@ -128,11 +128,45 @@ test("token routes without a key: GET configured:false, POST 503", async ({ requ
   const get = await request.get("/api/genie-live-token");
   expect(get.status()).toBe(200);
   expect(await get.json()).toEqual({ configured: false });
-  const post = await request.post("/api/genie-live-token");
+  const post = await request.post("/api/genie-live-token", { data: {} });
   expect(post.status()).toBe(503);
   expect(await post.json()).toEqual({ error: "not_configured", reason: "voice_key_missing" });
   const tts = await request.post("/api/genie-tts", { data: { text: "hello", lang: "en" } });
   expect(tts.status()).toBe(503);
+});
+
+test("Genie API guard: cross-site 403, non-JSON 415, oversized 413 (both routes)", async ({ request }) => {
+  for (const url of ["/api/genie-live-token", "/api/genie-tts"]) {
+    // Cross-site Origin (browser CSRF vector) -> 403, before any quota spend.
+    const cross = await request.post(url, {
+      data: {},
+      headers: { Origin: "https://evil.example" },
+    });
+    expect(cross.status(), `${url} cross-site`).toBe(403);
+    expect((await cross.json()).error).toBe("forbidden");
+    // Sec-Fetch-Site cross-site -> 403 even without Origin.
+    const fetchSite = await request.post(url, {
+      data: {},
+      headers: { "Sec-Fetch-Site": "cross-site" },
+    });
+    expect(fetchSite.status(), `${url} sec-fetch-site`).toBe(403);
+    // Non-JSON content type -> 415 (forces a CORS preflight cross-origin).
+    const plain = await request.post(url, {
+      data: "hello",
+      headers: { "Content-Type": "text/plain" },
+    });
+    expect(plain.status(), `${url} text/plain`).toBe(415);
+    // Oversized JSON body -> 413 (token cap 1 KB, TTS cap 32 KB).
+    const big = await request.post(url, {
+      data: JSON.stringify({ text: "x".repeat(40_000), lang: "en" }),
+      headers: { "Content-Type": "application/json" },
+    });
+    expect(big.status(), `${url} oversized`).toBe(413);
+  }
+  // No-Origin JSON request (curl/server test) is allowed through the guard
+  // and reaches the route's own logic: 503 with no key configured.
+  const ok = await request.post("/api/genie-live-token", { data: {} });
+  expect(ok.status()).toBe(503);
 });
 
 test("panel is Talk-only: no text input, no chips, no Type mode", async ({ page }) => {

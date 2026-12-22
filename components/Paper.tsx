@@ -1,4 +1,4 @@
-// Paper account — virtual $100k, one-tap trades, GTT orders, replay, journal.
+// Paper account — virtual $100k, confirm-first trades, GTT orders, replay, journal.
 // Trades and GTT orders are placed through modal tickets with previews
 // and inline validation; every action confirms with a toast.
 "use client";

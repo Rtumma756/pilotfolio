@@ -28,12 +28,15 @@ test("landing page serves 200 with hero, proof, steps, features, free note, clos
   await page.goto("/");
   const body = page.locator("body");
   // Hero: one short line saying what the app does + CTA into the app.
-  await expect(body).toContainText("Six AI-model strategies. One paper portfolio.");
+  await expect(body).toContainText("Six sample AI-model strategies. One paper portfolio.");
+  await expect(body).toContainText("not live AI picks");
+  await expect(body).not.toContainText("One-tap paper trades");
+  await expect(body).toContainText("Confirm-first paper trades");
   await expect(body).toContainText("Free · Paper-only · Not investment advice");
   // Proof band: derived figures, not hard-coded showcase numbers.
   const proof = page.locator("section[aria-label='At a glance']");
   await expect(proof).toContainText("6");
-  await expect(proof).toContainText("AI-model strategies");
+  await expect(proof).toContainText("Sample AI-model strategies");
   await expect(body).toContainText("Top 2-year backtest");
   await expect(body).toContainText("Worst drawdown");
   await expect(body).toContainText("Virtual paper account");

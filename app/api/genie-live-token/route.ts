@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readGuardedJsonBody } from "../../../lib/api-guard";
 
 /**
  * POST /api/genie-live-token — mint a short-lived ephemeral token for
@@ -50,7 +51,17 @@ function isoIn(minutes: number): string {
   return new Date(Date.now() + minutes * 60 * 1000).toISOString();
 }
 
-export async function POST(): Promise<NextResponse> {
+/** No fields are read — 1 KB is generous for the empty JSON body. */
+const MAX_BODY_BYTES = 1024;
+
+export async function POST(req: Request): Promise<NextResponse> {
+  // Same-origin + JSON-only + body cap: minting spends free-tier quota,
+  // so a cross-site page must not drive this from a visitor's browser.
+  const guarded = await readGuardedJsonBody(req, MAX_BODY_BYTES);
+  if (!guarded.ok) {
+    const { status, error, reason } = guarded.rejection;
+    return NextResponse.json({ error, reason }, { status });
+  }
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(

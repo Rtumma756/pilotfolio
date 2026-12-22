@@ -1,28 +1,30 @@
 # Strategy Lab — DIY Portfolio Management
 
 Strategy Lab is the new name for this app (repo and live URL stay `pilotfolio`).
-Free and premium AI-model portfolio strategies in one place. A facilitator tool —
-paper-only, with 2-year backtests, time machine and self-tuning. **Not investment advice.**
+Free Beta: six sample/hypothetical AI-model portfolio strategies
+(premium-flagged for later, no billing in this Beta) on stale bundled sample
+data as of Nov 25, 2026 — not live AI picks. A facilitator tool — paper-only,
+with 2-year backtests, time machine and self-tuning. **Not investment advice.**
 
 ## What it is
 
-- **Six published AI-model strategies** (3 free, 3 premium-flagged for a later
+- **Six sample/hypothetical AI-model strategies** (3 free, 3 premium-flagged for a later
   freemium switch — all free in this Beta): Balanced Ensemble, Growth Momentum, Dividend
   Compounders, Flagship Consensus, AI Infrastructure Leaders, Tactical Rotation.
   Each strategy carries a short plain-language explanation in its detail panel —
   what it does, when it tends to work, and its risks.
-- **Leaderboard** with live paper record + hypothetical-labelled backtests.
+- **Leaderboard** with paper record (virtual) + hypothetical-labelled backtests.
   Each row shows 2-year return, max drawdown, annualised volatility (from the 24
   monthly returns) and estimated trading costs — computed from that backtest's own
   trades at $0 commission + 0.10% slippage per leg (an estimate, not a real bill);
   returns themselves still exclude transaction costs.
-- **$100k paper account**: one-tap trades, basket-order previews (total cost up
+- **$100k paper account**: confirm-first trades, basket-order previews (total cost up
   front), historical replay, GTT-style conditional orders with paired target/stop.
 - **Signals (sample)**: all six strategies on the last bundled sample month
   (Oct 2026 closes; snapshot as of Nov 25, 2026 — stale, not live, no daily
   refresh), with target weight, rule basis quoting engine numbers,
   "New vs prior month" flags, per-model agreement,
-  one-tap paper buy + basket preview/buy, watchlist editor.
+  confirm-first paper buy + basket preview/buy, watchlist editor.
 - **History Lab**: 2-year backtests per stock, peak/valley scorecards, walk-forward
   decay flags, no-look-ahead Time Machine, self-tuning loop with overfitting rollback,
   realised-vs-unrealised reports with Canada-shaped account summary (TFSA/RRSP/non-registered).

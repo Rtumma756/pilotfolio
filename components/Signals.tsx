@@ -188,7 +188,7 @@ export default function Signals() {
         </div>
       )}
 
-      {/* Confirm single paper buy — no one-tap buys */}
+      {/* Confirm single paper buy — confirm-first, never instant */}
       <Modal
         open={pendingBuy !== null}
         onClose={() => setPendingBuy(null)}

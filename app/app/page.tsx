@@ -34,7 +34,7 @@ const NAV: { id: View; label: string; hint: string }[] = [
 const HOME_STEPS = [
   {
     title: "1 · Pick a strategy",
-    line: "Six AI-model strategies, ranked by their 2-year backtest.",
+    line: "Six sample AI-model strategies, ranked by hypothetical 2-year backtest (stale Nov 25, 2026 data).",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Bars ranking three strategies, best first">
         <rect x="20" y="34" width="34" height="24" rx="3" fill="#2563eb" />
@@ -48,7 +48,7 @@ const HOME_STEPS = [
   },
   {
     title: "2 · See the sample signals",
-    line: "Each pick shows entry, stop and target — nothing to guess.",
+    line: "Each sample signal shows entry, stop and target — nothing to guess.",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Entry, stop and target levels on a rising price line">
         <line x1="10" x2="190" y1="14" y2="14" stroke="#16a34a" strokeWidth="1.5" strokeDasharray="5 3" />
@@ -91,7 +91,7 @@ function HomeView({ onStart }: { onStart: () => void }) {
           <span className="badge text-bg-secondary">Not investment advice</span>
         </p>
         <h1 className="h2 mb-2">Build your portfolio, on paper first.</h1>
-        <p className="lead mb-3">Six AI-model strategies, ranked and backtested — practise with $100,000 of virtual money.</p>
+        <p className="lead mb-3">Six sample/hypothetical AI-model strategies, ranked by 2-year backtest on stale Nov 25, 2026 sample data — not live AI picks. Practise with $100,000 of virtual money.</p>
         <p className="text-muted mb-4">Pick a strategy, check the sample signals (as of {DATA_AS_OF} — stale bundled sample, not live), paper-trade it. No real money, no broker.</p>
         <button type="button" className="btn btn-primary btn-lg" onClick={onStart}>
           Get started
@@ -138,8 +138,8 @@ export default function Home() {
     return () => window.removeEventListener("hashchange", apply);
   }, []);
   const paper = usePaper();
-  // Genie reads the app's own live data: strategy backtests, today's
-  // signals, paper account, GTT orders. Recomputed when paper state
+  // Genie reads the app's own data: strategy backtests, sample
+  // signals (stale Nov 25, 2026), paper account, GTT orders. Recomputed when paper state
   // changes; backtests come from the same engine the Leaderboard uses.
   const genieCtx = useMemo(
     () => buildGenieContext(paper.state),
