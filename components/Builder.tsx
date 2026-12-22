@@ -34,7 +34,7 @@ export default function Builder() {
     <div>
       <SectionTitle
         title="Rule builder — no code needed"
-        sub="Pick the pieces in plain language, and the engine runs your rule over the same 2-year bundled sample data. This is how strategies are built here: rules you can read, not a black box."
+        sub="Pick the pieces in plain language, and the engine runs your rule over the same 2-year bundled sample data (Oct 2024 – Oct 2026; snapshot as of Nov 25, 2026 — stale). This is how strategies are built here: rules you can read, not a black box."
       />
       <Disclaimer />
       <div className="row g-3">
@@ -90,7 +90,7 @@ export default function Builder() {
             <>
               <div className="row row-cols-2 g-2 mb-3">
                 <Stat label="2-yr total return *" value={fmtPct(result.total)} tone={result.total >= 0 ? "good" : "bad"} sub={`Year 1 ${fmtPct(result.year1Total)} · Year 2 ${fmtPct(result.year2Total)}`} />
-                <Stat label="Max drawdown *" value={fmtPct(result.maxDD)} tone="bad" sub="Peak-to-valley" />
+                <Stat label="Max drawdown *" value={fmtPct(result.maxDD)} tone="bad" sub={`Peak ${MONTH_LABELS[result.peakMonth]} → valley ${MONTH_LABELS[result.valleyMonth]} (same source as Leaderboard/Lab)`} />
                 <Stat label="Stop exits *" value={String(result.stopExits)} sub={`${stopPct}% stop per position`} />
                 <Stat label="Equity end *" value={`$${result.curve[24].toFixed(0)}`} sub="On $100 paper start" />
               </div>
@@ -125,7 +125,7 @@ export default function Builder() {
                       <tbody>
                         {result.curve.slice(1).map((eq, i) => (
                           <tr key={i}>
-                            <td className="small">{["Nov 2024","Dec 2024","Jan 2025","Feb 2025","Mar 2025","Apr 2025","May 2025","Jun 2025","Jul 2025","Aug 2025","Sep 2025","Oct 2025","Nov 2025","Dec 2025","Jan 2026","Feb 2026","Mar 2026","Apr 2026","May 2026","Jun 2026","Jul 2026","Aug 2026","Sep 2026","Oct 2026","Nov 2026"][i]}</td>
+                            <td className="small">{MONTH_LABELS[i + 1]}</td>
                             <td className="small">{(result.holdingsByMonth[i] ?? []).join(", ") || "—"}</td>
                             <td className="text-end">${eq.toFixed(2)}</td>
                           </tr>

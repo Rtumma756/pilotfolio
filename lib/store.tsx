@@ -263,7 +263,7 @@ export function PaperProvider({ children }: { children: React.ReactNode }) {
       }
       return { ...s, gtt, cash, holdings, trades, realised };
     });
-    return messages.length ? messages : ["No GTT triggers hit at the latest bundled closes."];
+    return messages.length ? messages : ["No GTT triggers hit at the bundled sample closes (Oct 2026; snapshot Nov 25, 2026 — stale)."];
   };
 
   const toggleWatch = (sym: string) => {

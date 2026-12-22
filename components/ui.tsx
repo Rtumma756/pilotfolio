@@ -228,7 +228,7 @@ export function SectionTitle({ title, sub }: { title: string; sub?: string }) {
 }
 
 export function PremiumBadge() {
-  return <span className="badge bg-warning text-dark ms-2">Premium — free today</span>;
+  return <span className="badge bg-warning text-dark ms-2">Premium — free in this Beta</span>;
 }
 
 // --- Toasts -----------------------------------------------------------------

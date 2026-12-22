@@ -94,3 +94,80 @@ round; the Preview URL is the branch deployment of this commit.
   that. Promotion remains a separate approval after tester pass.
 - Bundled sample data / hypothetical backtests unchanged and still labelled
   as such in-app; premium strategies remain flagged-but-free.
+
+## Guest-UAT fix round (2026-12-22, approved 10:22 a.m. EST)
+
+Preview only, no promotion, production untouched, one Preview deploy.
+Beta / paper-only / not-investment-advice stance unchanged; no live broker
+or order path; CSP/security headers intact; 44px/390px guards intact.
+Zero scoring/backtest logic change: strategy rules, seed and store substance
+unchanged; the only engine change is an additive display-only `mom12` field.
+All six strategy totals/drawdowns/stop counts re-computed identical before
+and after (Growth Momentum −23.56% / −27.03% / 4 stops).
+
+1. **Dialogs transparent (most serious)** — root cause: Bootstrap scopes
+   `--bs-modal-bg` to `.modal`; the custom overlay card is not inside
+   `.modal`, so it rendered transparent and page text showed through.
+   `.pf-modal-card` now has a solid `var(--bs-body-bg)` background, body text
+   colour, border, radius and shadow in both themes (Trade, GTT, basket,
+   reset dialogs; Cancel clearly visible).
+2. **Dark mode washed headings** — the light photo scrims were unscoped, so
+   near-white washes sat behind light dark-mode text (Learn & brokers).
+   All scrims are now scoped `:root:not([data-bs-theme="dark"])`; dark mode
+   has no photo and no scrim. Mobile pills + tables use theme surfaces.
+3. **Stale data labelled as today** — removed "Today's signals", "New today",
+   "Daily refresh 06:30 ET", "latest refresh closes", "free today". Now:
+   "Signals (sample) — as of Nov 25, 2026", "New vs prior month", and a
+   persistent honesty strip: "Bundled sample snapshot as of Nov 25, 2026 —
+   stale, not live, no daily refresh". No fresh data invented.
+4. **Date ranges disagreed** — actual series is an Oct 2024 start close plus
+   24 monthly closes to **Oct 2026** (25 points; the "Nov 2026" month label
+   is never reached). All copy reconciled to Oct 2024 – Oct 2026, matching
+   charts/slider; Builder month table now derives from `MONTH_LABELS`
+   (Nov 2024 – Oct 2026 return months).
+5. **Drawdown mismatch** — computed source is single: `backtest(rule).maxDD`
+   renders in Leaderboard, History Lab and Rule builder; Growth Momentum is
+   **−27.03%** (peak Oct 2025 → valley Sep 2026) on all three. −27.29%
+   appears nowhere in code (likely derived from rounded peak/valley dollars
+   in UAT). Basis now labelled on each surface ("same computed figure…").
+6. **Model/basis labels** — Flagship tagline now exact versions
+   "GPT-6.2 Astra + Claude Fable 5.2 + Gemini 4 Carbon agree", matching the
+   model list; footer no longer lists mismatched generic names. Signals
+   momentum column is now the strategy's ranking basis (12-mo for Dividend
+   Compounders, with 6/3-mo as labelled context); Dividend mandate text now
+   matches the actual rule (all five held, ranked by 12-mo momentum).
+7. **Deep links** — hash routing: `#home #leaderboard #signals #paper #lab
+   #lab/<strategy-id> #builder #learn`; nav items are real anchors;
+   reload/share restore the section and browser Back/Forward restore via
+   `hashchange`. Invalid lab ids fall back to the Lab default.
+8. **Photo contrast + Canada context** — light wash raised 0.45 → 0.70,
+   scrims strengthened, tables on solid surfaces. Broker guide gains a
+   Canada note (US-focused/IRA caveat, TFSA/RRSP/non-registered, FX and
+   withholding differ, verify Canadian eligibility/registration/fees) —
+   no broker availability invented.
+
+### Verification (local, before the single Preview push)
+
+- `npm run audit:check` — **91 assertions PASS** (51 prior + 40 new UAT
+  assertions: modal solid bg, dark-scoped scrims, banned freshness claims,
+  stale label, date range, single-source drawdown, exact model versions,
+  ranking-basis column, hash routing, Canada caveat, unchanged rules/seed).
+- `npx tsc --noEmit` — clean. `npm run build` — green, routes `/`,
+  `/_not-found`, `/icon.svg` static. (No test runner in repo; audit-check
+  is the regression gate.)
+- Local production server: `GET /` 200, full CSP/security header set, no
+  `X-Powered-By`; HTML carries Beta/paper-only + stale-sample strip and
+  `#signals` deep link; zero "Today's signals" strings.
+- Engine re-run: all six totals/maxDD/stops identical to pre-fix values.
+
+### Residuals / not claimed
+
+- Builder has no live browser: dialog background, dark-mode Learn, stale
+  label and deep-link/Back behaviour need parent browser re-UAT on the
+  Preview (steps in builder handoff). Hash routing renders Home first on
+  the server, then applies the hash on mount (brief flash possible).
+- CSP still keeps `'unsafe-inline'` script/style (unchanged, noted above).
+- Sample data remains stale by design until a real refresh exists; labels
+  now say so everywhere instead of implying freshness.
+- Production untouched; promotion remains a separate approval after
+  re-UAT/tester pass.

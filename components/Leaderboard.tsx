@@ -64,15 +64,15 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
     <div>
       <SectionTitle
         title="Strategy leaderboard"
-        sub="Six AI-model strategies, ranked by 2-year hypothetical backtest return (Nov 2024 – Nov 2026)."
+        sub="Six AI-model strategies, ranked by 2-year hypothetical backtest return (Oct 2024 – Oct 2026 monthly closes; bundled sample snapshot as of Nov 25, 2026 — stale, not live)."
       />
       <Disclaimer />
       <ModeNote />
       <div className="row row-cols-2 row-cols-md-4 g-2 mb-3">
         <Stat label="Strategies published" value="6" sub="3 free · 3 premium-flagged" />
         <Stat label="Paper account" value="$100,000" sub="Virtual — paper-only" />
-        <Stat label="Backtest window" value="24 months" sub="Nov 2024 – Nov 2026" />
-        <Stat label="Data" value="Bundled sample" sub={`As of Nov 25, 2026`} />
+        <Stat label="Backtest window" value="24 months" sub="Oct 2024 start → Oct 2026" />
+        <Stat label="Data" value="Bundled sample" sub="Snapshot Nov 25, 2026 — stale" />
       </div>
       <div className="table-responsive">
         <table className="table table-hover align-middle">
@@ -101,7 +101,7 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
                 </td>
                 <td>
                   {s.tier === "free" ? <span className="badge bg-success">Free</span> : <span className="badge bg-warning text-dark">Premium</span>}
-                  {s.tier === "premium" && <div className="small text-muted">Free today — premium switch later</div>}
+                  {s.tier === "premium" && <div className="small text-muted">Free in this Beta — premium switch later</div>}
                 </td>
                 <td className="small">{s.models.join(", ")}</td>
                 <td className={`text-end fw-bold ${bt.total >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(bt.total)}</td>
@@ -121,8 +121,10 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
         </table>
       </div>
       <p className="small text-muted">
-        * Hypothetical backtest on bundled sample closes, monthly rebalance, 12% (or 10% for
-        Tactical Rotation) stop per position, no transaction costs. Year 1 and year 2 are
+        * Hypothetical backtest on bundled sample closes (Oct 2024 start close + 24 monthly
+        closes to Oct 2026), monthly rebalance, 12% (or 10% for Tactical Rotation) stop per
+        position, no transaction costs. Max drawdown is the worst peak-to-valley fall of the
+        same equity curve shown in the History Lab and Rule builder — one computed source. Year 1 and year 2 are
         shown separately in the History Lab. ANT (Anthropic, IPO Nov 19, 2026) is excluded
         from every 2-year figure — there is not enough history — and is shown separately.
         Click a column heading to sort; click a strategy name for its detail panel.
@@ -134,7 +136,7 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
             <p className="text-muted mb-2">{detail.s.tagline}</p>
             <p className="mb-2">
               {detail.s.tier === "free" ? <span className="badge bg-success me-2">Free</span> : <span className="badge bg-warning text-dark me-2">Premium</span>}
-              {detail.s.tier === "premium" && <span className="small text-muted">Free today — premium switch later</span>}
+              {detail.s.tier === "premium" && <span className="small text-muted">Free in this Beta — premium switch later</span>}
             </p>
             <p className="small">{detail.s.mandate}</p>
             <p className="small text-muted">{detail.s.modelNote}</p>
@@ -150,10 +152,11 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
               {detail.s.rebalance.toLowerCase()} rebalance. {Math.round(detail.s.rule.stopPct * 100)}% stop per position.
               Universe: {detail.s.rule.universe.join(", ")}.
             </p>
-            <h3 className="h6">Current holdings — today&apos;s picks</h3>
+            <h3 className="h6">Latest sample picks — as of Oct 2026 closes</h3>
             <p className="small text-muted">
-              The names the rule picks today, from the latest refresh closes ({DATA_AS_OF}).
-              This is the strategy&apos;s current portfolio — not your paper-account holdings.
+              The names the rule picks on the last sample month (Oct 2026 closes; snapshot
+              as of {DATA_AS_OF} — stale sample, not live prices). This is the strategy&apos;s
+              sample portfolio — not your paper-account holdings.
             </p>
             <ul className="small mb-3">
               {todaysSignals(detail.s.id, detail.s.rule).map((sig) => (
@@ -187,7 +190,7 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
                 Open in History Lab
               </button>
               <button className="btn btn-outline-primary btn-sm" onClick={() => { setDetail(null); onSignals(); }}>
-                See today&apos;s signals
+                See sample signals
               </button>
             </div>
           </div>
@@ -213,7 +216,7 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
           <li><strong>2-yr return</strong> is what the fixed rule would have returned on old prices. It is not a promise.</li>
           <li><strong>Max drawdown</strong> is the worst peak-to-valley fall. A strategy can be up over two years and still have scared its owner halfway through.</li>
           <li><strong>Stop exits</strong> counts how many times the 12% stop fired. More exits is not automatically worse — but each exit followed by a re-entry is a chance to lose again (see the Stress view).</li>
-          <li>Premium strategies are flagged for a later freemium switch. Today, everything is free.</li>
+          <li>Premium strategies are flagged for a later freemium switch. In this Beta, everything is free.</li>
         </ul>
       </details>
     </div>

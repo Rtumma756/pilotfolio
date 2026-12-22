@@ -11,8 +11,8 @@
 
 /* --- Photographic page background: one realistic photo, background layer only ---
    Over-the-shoulder photo of a person reviewing portfolio growth charts.
-   The wash over the photo is LIGHT (0.45) so the photo — and the monitor's
-   rising charts — stay clearly visible instead of reading as a watermark.
+   The wash over the photo is 0.70: guest UAT (Dec 22) found headings over
+   the 0.45 wash hard to read, so contrast wins over photo visibility.
    Text never sits on the bare photo: the hero, each section title, the
    footer and the mobile section pills carry their own soft local halo (an
    app-bg gradient fading to transparent), so dark text stays fully readable
@@ -22,7 +22,7 @@
 body {
   background-color: var(--app-bg);
   background-image:
-    linear-gradient(rgba(248, 250, 252, 0.45), rgba(248, 250, 252, 0.45)),
+    linear-gradient(rgba(248, 250, 252, 0.70), rgba(248, 250, 252, 0.70)),
     url("/growth-bg.jpg");
   background-size: cover;
   background-position: center;
@@ -33,14 +33,14 @@ body {
 
 /* Local scrims for the text that sits directly on the photo. Each fades to
    transparent at its edges, so the photo stays visible around the text. */
-main > div > .text-center.py-4.py-lg-5 {
+:root:not([data-bs-theme="dark"]) main > div > .text-center.py-4.py-lg-5 {
   background: radial-gradient(ellipse 70% 95% at 50% 50%,
-    rgba(248, 250, 252, 0.92) 0%,
-    rgba(248, 250, 252, 0.78) 55%,
+    rgba(248, 250, 252, 0.97) 0%,
+    rgba(248, 250, 252, 0.90) 55%,
     rgba(248, 250, 252, 0) 100%);
 }
 
-main div:has(> h2.h4) {
+:root:not([data-bs-theme="dark"]) main div:has(> h2.h4) {
   background: linear-gradient(90deg,
     rgba(248, 250, 252, 0.92) 0%,
     rgba(248, 250, 252, 0.88) 55%,
@@ -51,8 +51,9 @@ main div:has(> h2.h4) {
 /* Stray text blocks that sit directly on the photo outside any card: the
    section footnotes, the Learn "Broker-fit guide" heading + paragraph, and
    the Personal/Shared mode note. Same soft wash as the section titles. */
-main > div > p,
-main > div > h2.h5 {
+:root:not([data-bs-theme="dark"]) main > div > p,
+:root:not([data-bs-theme="dark"]) main > div > h2.h5,
+:root:not([data-bs-theme="dark"]) main > div > details:not(.card) {
   background: linear-gradient(90deg,
     rgba(248, 250, 252, 0.92) 0%,
     rgba(248, 250, 252, 0.88) 55%,
@@ -60,7 +61,7 @@ main > div > h2.h5 {
     rgba(248, 250, 252, 0.62) 100%);
 }
 
-footer {
+:root:not([data-bs-theme="dark"]) footer {
   background: linear-gradient(90deg,
     rgba(248, 250, 252, 0.92) 0%,
     rgba(248, 250, 252, 0.90) 65%,
@@ -72,7 +73,15 @@ footer {
    row. The unselected pills are #6c757d, which needs a true white backing
    to clear 4.5:1, so this one is opaque rather than a fade. */
 .app-main div[role="navigation"] {
-  background: #fff;
+  background: var(--bs-body-bg);
+  border-radius: 0.5rem;
+}
+
+/* Tables that sit directly on the photo (Leaderboard, broker guide) get a
+   solid theme surface so rows never compete with the picture. */
+main .table-responsive {
+  background: var(--bs-body-bg);
+  border-radius: 0.5rem;
 }
 
 [data-bs-theme="dark"] body {
@@ -194,6 +203,14 @@ th.sortable > button:hover {
   max-height: 90vh;
   overflow-y: auto;
   animation: pf-pop-in 0.18s ease;
+  /* Solid card surface in both themes: Bootstrap scopes --bs-modal-bg to
+     .modal, and this custom overlay is not inside .modal, so without this
+     the dialog was transparent and page text showed through the form. */
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg, 0.5rem);
+  box-shadow: 0 1rem 3rem rgba(2, 6, 23, 0.45);
 }
 
 /* --- Drawer ---------------------------------------------------------------- */

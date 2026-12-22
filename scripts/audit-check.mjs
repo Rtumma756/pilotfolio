@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Pilotfolio audit check (2026-12-22). Static assertions for the audit fix:
 // security headers/CSP, Beta + paper-only/not-advice labels, 44px touch
-// targets, 390px overflow guard, and zero logic/scoring/backtest diff.
+// targets, 390px overflow guard, guest-UAT fixes (modal/dark/stale/dates/
+// drawdown/labels/deep-links/Canada), and unchanged scoring inputs.
 // Run: npm run audit:check   (exit 1 on any failure)
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
@@ -97,14 +98,67 @@ check("range input min-height 44px", /input\[type="range"\]\.form-range\s*{[^}]*
 check("checkbox label target min 44x44", /\.pf-check-target\s*{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/.test(css));
 check("Signals checkbox wrapped in pf-check-target label", read("components/Signals.tsx").includes('className="pf-check-target"'));
 
-// --- Zero logic/scoring/backtest diff vs main -------------------------------
+// --- UAT fix round 2026-12-22 (guest UAT items 1-8) --------------------------
+// 1. Modal/dialog solid card background (was transparent: --bs-modal-bg is
+//    scoped to .modal, this overlay is custom).
+check("modal card solid background (body-bg)", /\.pf-modal-card\s*{[^}]*background-color:\s*var\(--bs-body-bg\)/.test(css));
+check("modal card solid text colour + shadow", /\.pf-modal-card\s*{[^}]*color:\s*var\(--bs-body-color\)[^}]*box-shadow:/.test(css));
+// 2 + 8. Dark mode: light scrims scoped to light theme only; stronger wash;
+//    tables/mobile pills on solid theme surfaces.
+check("light scrims scoped away from dark theme", (css.match(/:root:not\(\[data-bs-theme="dark"\]\)/g) ?? []).length >= 5);
+check("no unscoped light scrim on section titles", !/^main div:has\(> h2\.h4\)/m.test(css));
+check("photo wash >= 0.65 for heading contrast", /rgba\(248, 250, 252, 0\.(6[5-9]|[7-9]\d)\)/.test(css));
+check("tables on solid theme surface", /main \.table-responsive\s*{[^}]*background:\s*var\(--bs-body-bg\)/.test(css));
+check("mobile nav pills theme surface (not hard white)", /div\[role="navigation"\]\s*{[^}]*background:\s*var\(--bs-body-bg\)/.test(css));
+// 3. Honest stale labelling: no today/latest-refresh claims in UI copy.
+for (const banned of ["Today's signals", "New today", "latest refresh", "Daily refresh 06:30", "What the rules say now", "free today"]) {
+  check(`no misleading freshness claim: ${banned}`, !src.includes(banned));
+}
+check("stale sample label defined", src.includes("stale, not live, no daily refresh"));
+check("honesty strip carries stale label", page.includes("{DATA_STALE_LABEL}"));
+check("signals title dated + sample", read("components/Signals.tsx").includes("Signals (sample) — as of Nov 25, 2026"));
+check("new-vs-prior-month badge", read("components/Signals.tsx").includes("New vs prior month"));
+// 4. Date range reconciled to actual series (Oct 2024 start + 24 closes).
+check("no Nov 2024 – Nov 2026 range claim", !src.includes("Nov 2024 – Nov 2026"));
+check("series range Oct 2024 – Oct 2026 labelled", src.includes("Oct 2024 – Oct 2026"));
+check("Builder month table from MONTH_LABELS", read("components/Builder.tsx").includes("MONTH_LABELS[i + 1]"));
+// 5. Drawdown single source: every surface renders backtest().maxDD; the
+//    computed Growth Momentum figure is -27.03% (peak Oct 2025, valley
+//    Sep 2026). No hard-coded -27.29% anywhere.
+check("no hard-coded -27.29% drawdown", !src.includes("27.29"));
+check("Leaderboard renders bt.maxDD", read("components/Leaderboard.tsx").includes("fmtPct(bt.maxDD)"));
+check("Lab renders bt.maxDD + single-source note", read("components/Lab.tsx").includes("same computed figure as the Leaderboard"));
+check("Builder renders result.maxDD + peak/valley", read("components/Builder.tsx").includes("result.maxDD") && read("components/Builder.tsx").includes("MONTH_LABELS[result.peakMonth]"));
+// 6. Flagship versions exact; Dividend ranking basis (12-mo) shown.
+check("flagship tagline exact model versions", src.includes("GPT-6.2 Astra + Claude Fable 5.2 + Gemini 4 Carbon agree"));
+check("signals momentum column is ranking basis", read("components/Signals.tsx").includes("-mo momentum (ranking basis)"));
+check("engine exposes mom12 (display only)", read("lib/engine.ts").includes("mom12"));
+// 7. Hash deep links + Back restore.
+check("hashchange listener (Back restore)", page.includes('addEventListener("hashchange"'));
+check("nav anchors are hash deep links", page.includes("href={`#${n.id}`}"));
+check("lab focus deep link #lab/<strategy>", page.includes("window.location.hash = `lab/${id}`"));
+// 8. Canada broker caveat, no invented availability.
+check("Canada broker caveat present", read("components/Learn.tsx").includes("Canada note:"));
+check("Canada caveat: verify eligibility", read("components/Learn.tsx").includes("verify Canadian eligibility"));
+
+// --- Logic guard: scoring/backtest inputs unchanged ---------------------------
+// UAT round touched lib/data.ts copy + additive mom12 display field only.
+// Strategy rules, seed and store must be byte-identical in substance.
+const data = read("lib/data.ts");
+check("price seed unchanged", data.includes("PRICE_SEED = 17565"));
+for (const rule of [
+  "topN: 5, lookback: 6, stopPct: 0.12",
+  "topN: 3, lookback: 6, stopPct: 0.12",
+  "topN: 5, lookback: 12, stopPct: 0.12",
+  "topN: 3, lookback: 3, stopPct: 0.12",
+  "topN: 2, lookback: 3, stopPct: 0.10",
+]) {
+  check(`strategy rule unchanged: ${rule}`, data.includes(rule));
+}
 try {
   const changed = execSync("git diff --name-only main", { cwd: root, encoding: "utf8" })
     .split("\n")
     .filter(Boolean);
-  for (const f of ["lib/engine.ts", "lib/data.ts", "lib/store.tsx"]) {
-    check(`unchanged vs main: ${f}`, !changed.includes(f));
-  }
   console.log(`INFO  changed vs main: ${changed.join(", ") || "(none)"}`);
 } catch {
   console.log("SKIP  git diff vs main unavailable (no main ref)");

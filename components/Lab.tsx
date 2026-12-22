@@ -11,7 +11,7 @@ import { DualBars, EquityChart, ProgressBar, ReturnBars } from "./charts";
 
 export default function Lab({ focusId }: { focusId?: string }) {
   const [strategyId, setStrategyId] = useState(focusId ?? "growth-momentum");
-  const [tmMonth, setTmMonth] = useState(12); // Nov 2025 — a date with 6+ months of follow-up
+  const [tmMonth, setTmMonth] = useState(12); // Oct 2025 — a date with 6+ months of follow-up
   const [runId, setRunId] = useState(0);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -48,7 +48,7 @@ export default function Lab({ focusId }: { focusId?: string }) {
     <div>
       <SectionTitle
         title="History Lab — 2-year testing"
-        sub="Every figure here is a hypothetical backtest on bundled sample closes (Nov 2024 – Nov 2026). Nothing here is a promise."
+        sub="Every figure here is a hypothetical backtest on bundled sample closes (Oct 2024 start + 24 monthly closes to Oct 2026; snapshot as of Nov 25, 2026 — stale, not live). Nothing here is a promise."
       />
       <Disclaimer />
       <ModeNote />
@@ -351,7 +351,9 @@ export default function Lab({ focusId }: { focusId?: string }) {
       </div>
 
       <p className="small text-muted">
-        * Hypothetical performance on bundled sample closes. Monthly rebalance, no transaction
+        * Hypothetical performance on bundled sample closes. Max drawdown above is the worst
+        peak-to-valley fall of this equity curve — the same computed figure as the Leaderboard
+        and Rule builder for the same rule. Monthly rebalance, no transaction
         costs, no taxes, no dividends. Backtests are labelled hypothetical and are shown
         separately from any forward paper record. ANT is excluded from all 2-year figures.
       </p>

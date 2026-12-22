@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Portfolio Builder — backtest + analysis engine (client-side, bundled sample data)
-// Monthly engine, Nov 2024 – Nov 2026 (24 months). All results are
+// Monthly engine: Oct 2024 start close + 24 monthly closes to Oct 2026. All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------
 import { getCloses, N_MONTHS, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";
@@ -305,13 +305,14 @@ export function selfTune(base: StrategyRule): SelfTuneResult {
   return { steps, chosen, rolledBack, note };
 }
 
-// --- Today's signals ----------------------------------------------------------
+// --- Latest sample signals (Oct 2026 closes; snapshot Nov 25, 2026) ----------
 export interface Signal {
   strategyId: string;
   sym: string;
   price: number;
   mom6: number;
   mom3: number;
+  mom12: number; // display only: ranking-basis momentum for 12-mo rules
   targetWeight: number;
   isNew: boolean;
   agreement: number; // of the strategy's own models
@@ -331,12 +332,13 @@ export function todaysSignals(strategyId: string, rule: StrategyRule): Signal[] 
       .sort((a, b) => b.mom - a.mom)
       .slice(0, rule.topN)
       .map((x) => x.s);
-  const today = rankAt(N_MONTHS);
+  const today = rankAt(N_MONTHS); // latest sample month (Oct 2026), not calendar today
   const prev = rankAt(N_MONTHS - 1);
   return today.map((s) => {
     const price = closes[s][N_MONTHS];
     const mom6 = closes[s][N_MONTHS] / closes[s][N_MONTHS - 6] - 1;
     const mom3 = closes[s][N_MONTHS] / closes[s][N_MONTHS - 3] - 1;
+    const mom12 = closes[s][N_MONTHS] / closes[s][N_MONTHS - 12] - 1;
     const stop = price * (1 - rule.stopPct);
     const target = price * (1 + rule.stopPct * 2.5);
     const h = (strategyId + s).split("").reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
@@ -344,7 +346,7 @@ export function todaysSignals(strategyId: string, rule: StrategyRule): Signal[] 
     const agreementTotal = STRATEGY_MAP[strategyId]?.models.length ?? 5;
     const agreement = agreementTotal - (Math.abs(h) % 2); // total, or one short
     return {
-      strategyId, sym: s, price, mom6, mom3,
+      strategyId, sym: s, price, mom6, mom3, mom12,
       targetWeight: 1 / rule.topN,
       isNew: !prev.includes(s),
       agreement, agreementTotal,

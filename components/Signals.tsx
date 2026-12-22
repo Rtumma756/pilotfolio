@@ -1,4 +1,5 @@
-// Today's signals — all six strategies on the latest refresh closes.
+// Signals (sample) — all six strategies on the last bundled sample month
+// (Oct 2026 closes; snapshot Nov 25, 2026 — stale, not live, no daily refresh).
 // Basket preview lives in a modal with the total cost up front; every
 // action confirms with a toast.
 "use client";
@@ -48,7 +49,7 @@ export default function Signals() {
 
   const buySignal = (sig: Signal) => {
     const qty = Math.max(1, Math.floor((100000 * sig.targetWeight) / sig.price));
-    const msg = buy(sig.sym, qty, `Today's signal — ${STRATEGY_MAP_NAME(sig.strategyId)}`);
+    const msg = buy(sig.sym, qty, `Sample signal (as of Nov 25, 2026) — ${STRATEGY_MAP_NAME(sig.strategyId)}`);
     toast(msg, msg.startsWith("Bought") ? "success" : "danger");
   };
 
@@ -66,8 +67,8 @@ export default function Signals() {
   return (
     <div>
       <SectionTitle
-        title="Today's signals"
-        sub={`From the latest refresh closes — as of ${DATA_AS_OF}. “New today” means the name was not signalled yesterday.`}
+        title="Signals (sample) — as of Nov 25, 2026"
+        sub={`Bundled sample snapshot as of ${DATA_AS_OF} — stale, not live, no daily refresh. Prices are the Oct 2026 sample closes. “New vs prior month” means the name was not signalled on the prior sample month (Sep 2026).`}
       />
       <Disclaimer />
       <ModeNote />
@@ -88,7 +89,7 @@ export default function Signals() {
                 <tr>
                   <th>Stock</th>
                   <th className="text-end">Price</th>
-                  <th className="text-end">6-mo momentum</th>
+                  <th className="text-end">{s.rule.lookback}-mo momentum (ranking basis)</th>
                   <th className="text-end">Target weight</th>
                   <th className="text-center">Model agreement</th>
                   <th>Rule basis</th>
@@ -105,18 +106,20 @@ export default function Signals() {
                       <td>
                         <strong>{sig.sym}</strong>{" "}
                         <span className="text-muted small">{TICKER_MAP[sig.sym].name}</span>
-                        {sig.isNew && <span className="badge bg-info ms-1">New today</span>}
+                        {sig.isNew && <span className="badge bg-info ms-1">New vs prior month</span>}
                         {flag && <span className="badge bg-secondary ms-1">{flag}</span>}
                       </td>
                       <td className="text-end">{fmtPrice(sig.price)}</td>
-                      <td className={`text-end ${sig.mom6 >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(sig.mom6, 1)}</td>
+                      <td className={`text-end ${(s.rule.lookback === 12 ? sig.mom12 : s.rule.lookback === 3 ? sig.mom3 : sig.mom6) >= 0 ? "text-success" : "text-danger"}`}>{fmtPct(s.rule.lookback === 12 ? sig.mom12 : s.rule.lookback === 3 ? sig.mom3 : sig.mom6, 1)}</td>
                       <td className="text-end">{fmtPct(sig.targetWeight, 1)}</td>
                       <td className="text-center">
                         {sig.agreement}/{sig.agreementTotal} models
                       </td>
                       <td className="small">
-                        Ranked top-{s.rule.topN} by {s.rule.lookback}-mo momentum ({fmtPct(sig.mom6, 1)} over 6 mo,{" "}
-                        {fmtPct(sig.mom3, 1)} over 3 mo). Stop {Math.round(s.rule.stopPct * 100)}% below entry; target is
+                        Ranked top-{s.rule.topN} by {s.rule.lookback}-mo momentum
+                        ({fmtPct(s.rule.lookback === 12 ? sig.mom12 : s.rule.lookback === 3 ? sig.mom3 : sig.mom6, 1)} over {s.rule.lookback} mo;
+                        context {fmtPct(sig.mom6, 1)} over 6 mo, {fmtPct(sig.mom3, 1)} over 3 mo).
+                        Stop {Math.round(s.rule.stopPct * 100)}% below entry; target is
                         2.5× the risk (R:R {sig.rr.toFixed(1)}).
                       </td>
                       <td className="text-end small">
@@ -183,7 +186,7 @@ export default function Signals() {
               disabled={basketItems.length === 0 || basketCost > state.cash}
               onClick={() => {
                 const items = basketItems.map((it) => ({ sym: it.sym, weight: it.weight }));
-                const msg = buyBasket(items, "Basket buy from Today's signals");
+                const msg = buyBasket(items, "Basket buy from sample signals (as of Nov 25, 2026)");
                 toast(msg, msg.startsWith("Basket bought") ? "success" : "danger");
                 setBasket({});
                 setBasketOpen(false);
