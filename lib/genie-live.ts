@@ -700,7 +700,7 @@ export class GenieLiveSession {
 export const MARKET_SNAPSHOT_TOOL: FunctionDeclaration = {
   name: "getMarketSnapshot",
   description:
-    "Get the latest Strategy Lab snapshot from the app's live data: the six strategies with 2-year backtest returns and drawdowns, today's signals with entry/stop/target, the paper-trading balance and GTT orders, and per-stock figures. Call this when the user asks about anything not already in the conversation context, or when you need fresh numbers. It costs nothing — it reads data already loaded in the app.",
+    "Get the Strategy Lab snapshot from the app's bundled sample data (snapshot as of Nov 25, 2026 — stale, not live): the six strategies with 2-year backtest returns and drawdowns, the sample signals with entry/stop/target, the paper-trading balance and GTT orders, and per-stock figures. Call this when the user asks about anything not already in the conversation context. It costs nothing — it reads data already loaded in the app.",
   parametersJsonSchema: {
     type: "object",
     properties: {

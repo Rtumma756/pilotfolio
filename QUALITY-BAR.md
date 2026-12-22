@@ -8,6 +8,15 @@ covered by the regression suite in `tests/`, and no fix or update ships
 unless the suite is green.
 Last updated: Dec 3, 2026.
 
+> **Reconcile amendment (Dec 22, 2026):** the Dec 22 audit fixes were merged
+> onto main on branch `pilotfolio-reconcile-main-20261222` (Preview only).
+> Where this file says "Today's signals", "Daily refresh 06:30" or "free
+> today", the reconciled copy supersedes it: **Signals (sample) as of
+> Nov 25, 2026 — stale bundled sample, not live, no daily refresh**, dates
+> Oct 2024 – Oct 2026, "free in this Beta", Beta/paper-only/not-advice
+> honesty strip on landing and app. See `QA-REPORT-2026-12-22-audit.md`
+> (reconcile section) for conflicts, CSP/Genie adaptation and evidence.
+
 Live: https://pilotfolio.vercel.app
 Repo: `~/workspace/pilotfolio` (git remote `Rtumma756/pilotfolio`, HEAD
 `6dbc32c`). Note: `~/workspace/pilotfolio-vercel` is a stale Nov 29 copy

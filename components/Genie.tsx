@@ -27,7 +27,7 @@
  *
  * Grounding is the Live voice pattern: the snapshot + getMarketSnapshot
  * function tool in lib/genie.ts, fed by this app's own data (the six
- * strategies with their verified 2-year backtests, today's signals,
+ * strategies with their verified 2-year backtests, the sample signals (as of Nov 25, 2026 — stale),
  * paper account, GTT orders, History Lab). Browser-voice fallback
  * turns are answered by the same rule-based engine in lib/genie.ts.
  * No LLM chat route exists in this app.
@@ -59,7 +59,7 @@ const RESTART_MS = 400;
 const MAX_AUTO_RETRIES = 3;
 
 const TALK_INTRO =
-  "Hi, I'm Genie — your voice helper for Strategy Lab. Tap Start talking and just speak: ask about the six strategies and their backtests, today's signals, your paper account, GTT orders, or the History Lab.";
+  "Hi, I'm Genie — your voice helper for Strategy Lab. Tap Start talking and just speak: ask about the six strategies and their backtests, the sample signals (as of Nov 25, 2026 — stale), your paper account, GTT orders, or the History Lab.";
 
 const FREE_TIER_NOTE =
   "Live voice runs on Gemini's free tier — Google may use audio to improve its products. A paid plan (about $0.84/month) keeps it private.";

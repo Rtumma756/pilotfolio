@@ -40,14 +40,14 @@ test("landing page serves 200 with hero, proof, steps, features, free note, clos
   // How it works in 3 steps.
   await expect(body).toContainText("How it works");
   await expect(body).toContainText("Pick a strategy");
-  await expect(body).toContainText("See today's signals");
+  await expect(body).toContainText("See the sample signals");
   await expect(body).toContainText("Practise paper-only");
   // Key features as short cards.
-  for (const f of ["Six strategies, ranked", "Today's signals", "$100k paper account", "History Lab", "Rule builder", "Learn, in plain language"]) {
+  for (const f of ["Six strategies, ranked", "Signals (sample)", "$100k paper account", "History Lab", "Rule builder", "Learn, in plain language"]) {
     await expect(body).toContainText(f);
   }
   // Free note + closing CTA + disclaimer.
-  await expect(body).toContainText("Free today");
+  await expect(body).toContainText("Free in this Beta");
   await expect(body).toContainText("No paywall, no billing");
   await expect(body).toContainText("Practise first. Decide with evidence.");
   await expect(body).toContainText("facilitator tool — not investment advice");
@@ -68,7 +68,7 @@ test("landing proof figures agree with the app's own numbers", async ({ page }) 
   const errors = collectErrors(page);
   // Top backtest return and worst drawdown as the app states them.
   await page.goto("/app");
-  await page.getByRole("button", { name: "Leaderboard" }).first().click();
+  await page.getByRole("link", { name: "Leaderboard" }).first().click();
   const main = page.locator("main");
   await expect(main).toContainText("Tactical Rotation");
   await expect(main).toContainText("-30.50%");

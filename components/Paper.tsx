@@ -1,5 +1,5 @@
 // Paper account — virtual $100k, one-tap trades, GTT orders, replay, journal.
-// Trades and GTT orders are placed through modal tickets with live previews
+// Trades and GTT orders are placed through modal tickets with previews
 // and inline validation; every action confirms with a toast.
 "use client";
 
@@ -53,7 +53,7 @@ export default function Paper() {
     <div>
       <SectionTitle
         title="Paper account — virtual $100,000"
-        sub="Paper-only. Nothing here places a live order or touches real money. Holdings are valued at the latest bundled closes (Nov 25, 2026)."
+        sub="Paper-only. Nothing here places a live order or touches real money. Holdings are valued at the bundled sample closes (Oct 2026 monthly close; snapshot as of Nov 25, 2026 — stale, not live)."
       />
       <Disclaimer />
       <ModeNote />
@@ -76,11 +76,11 @@ export default function Paper() {
         <div className="table-responsive">
           <table className="table table-sm mb-0 align-middle">
             <thead className="table-light">
-              <tr><th>Stock</th><th className="text-end">Shares</th><th className="text-end">Avg cost</th><th className="text-end">Last close</th><th className="text-end">Value</th><th className="text-end">Unrealised</th><th></th></tr>
+              <tr><th>Stock</th><th className="text-end">Shares</th><th className="text-end">Avg cost</th><th className="text-end">Sample close (Oct 2026)</th><th className="text-end">Value</th><th className="text-end">Unrealised</th><th></th></tr>
             </thead>
             <tbody>
               {Object.values(state.holdings).length === 0 && (
-                <tr><td colSpan={7} className="text-muted small">No holdings yet — buy from Today&apos;s signals, or use “New paper trade” above.</td></tr>
+                <tr><td colSpan={7} className="text-muted small">No holdings yet — buy from Signals (sample), or use “New paper trade” above.</td></tr>
               )}
               {Object.values(state.holdings).map((h) => {
                 const px = lastClose(h.sym);
@@ -180,7 +180,7 @@ export default function Paper() {
           <strong>GTT orders — good-til-triggered, with paired target + stop</strong>
           <span className="no-print">
             <button className="btn btn-sm btn-primary me-2" onClick={() => setGttOpen(true)}>New GTT order</button>
-            <button className="btn btn-sm btn-outline-primary" onClick={() => toastResult(checkTriggers().join(" "))}>Check triggers now</button>
+            <button className="btn btn-sm btn-outline-primary" onClick={() => toastResult(checkTriggers().join(" "))}>Check triggers vs sample closes</button>
           </span>
         </div>
         <div className="card-body">
@@ -257,7 +257,7 @@ export default function Paper() {
         <div className="mb-3">
           <label className="form-label" htmlFor="gtt-trigger">Trigger price ($) — buy when the price reaches this</label>
           <input id="gtt-trigger" type="number" className="form-control" step={1} value={gttTrigger} onChange={(e) => setGttTrigger(Number(e.target.value) || 0)} />
-          <div className="form-text">Last close for {gttSym} is {fmtPrice(lastClose(gttSym))}.</div>
+          <div className="form-text">Bundled sample close for {gttSym} (Oct 2026; snapshot Nov 25, 2026 — stale) is {fmtPrice(lastClose(gttSym))}.</div>
         </div>
         <div className="alert alert-light border mb-0">
           <div className="d-flex justify-content-between"><span>Paired target (take profit)</span><strong className="text-success">{fmtPrice(gttTarget)}</strong></div>
@@ -297,7 +297,7 @@ export default function Paper() {
             ariaLabel="Historical replay equity curve"
           />
           <p className="small text-muted mb-0 mt-2">
-            Drag the slider through Nov 2024 – Oct 2026. Holdings at the selected month: {(replay.holdingsByMonth[replayMonth - 1] ?? []).join(", ") || "— (no position yet; the rule needs 6 months of history first)"}.
+            Drag the slider from the Oct 2024 start through Oct 2026 (24 monthly closes). Holdings at the selected month: {(replay.holdingsByMonth[replayMonth - 1] ?? []).join(", ") || "— (no position yet; the rule needs 6 months of history first)"}.
           </p>
         </div>
       </div>
@@ -308,7 +308,7 @@ export default function Paper() {
           <div className="row row-cols-2 row-cols-md-4 g-2 mb-2">
             <Stat label="Realised P&L" value={fmtMoney(state.realised)} sub="From paper sells (incl. GTT exits)" tone={state.realised >= 0 ? "good" : "bad"} />
             <Stat label="Unrealised P&L" value={fmtMoney(unrealised)} sub="Open paper positions" tone={unrealised >= 0 ? "good" : "bad"} />
-            <Stat label="Portfolio value" value={fmtMoney(portfolioValue)} sub="Cash + holdings at last close" />
+            <Stat label="Portfolio value" value={fmtMoney(portfolioValue)} sub="Cash + holdings at sample close" />
             <Stat label="Total return" value={fmtPct(totalReturn)} sub="On $100,000 paper start" tone={totalReturn >= 0 ? "good" : "bad"} />
           </div>
           <ul className="small mb-0">

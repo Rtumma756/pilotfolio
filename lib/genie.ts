@@ -2,7 +2,7 @@
  * Strategy Lab "Genie" — a floating helper built on the app's own data.
  *
  * Client-side only: keyword/intent matching over the app's live state
- * (six strategies with their verified 2-year backtests, today's signals,
+ * (six strategies with their verified 2-year backtests, the sample signals (as of Nov 25, 2026 — stale),
  * paper account, GTT orders, watchlist) plus fixed guidance text about
  * how each feature works. No API key, no backend call, no cost, no LLM
  * for Type mode — Genie answers from data already loaded in the app and
@@ -15,7 +15,7 @@
  * Compliance: answers that touch signals or money always carry the short
  * disclaimer. Signals are screening results, never recommendations.
  * Paper-only, no broker, no live orders. Backtests are hypothetical
- * replays on bundled sample closes (Nov 2024 – Oct 2026) and are labelled
+ * replays on bundled sample closes (Oct 2024 – Oct 2026) and are labelled
  * as such. When the app has no data that explains something (e.g. why a
  * stock moved today — there is no news feed and no daily data, only
  * monthly closes), Genie says so plainly instead of inventing a reason.
@@ -188,7 +188,7 @@ export function buildGenieContext(paper: PaperState): GenieContext {
 }
 
 export const GREETING =
-  "Hi, I'm Genie — your voice helper for Strategy Lab. Just speak: ask about the six strategies and their backtests, today's signals, your paper account, GTT orders, or the History Lab.";
+  "Hi, I'm Genie — your voice helper for Strategy Lab. Just speak: ask about the six strategies and their backtests, the sample signals (as of Nov 25, 2026 — stale), your paper account, GTT orders, or the History Lab.";
 
 function pct1(n: number): string {
   return `${(n * 100).toFixed(1)}%`;
@@ -261,11 +261,11 @@ function todayAnswer(ctx: GenieContext): string {
       `${sig.sym} (${s.name}) — ${fmtPrice(sig.price)}, 6-mo momentum ${signedPct1(sig.mom6)}, entry ${fmtPrice(sig.entry)}, stop ${fmtPrice(sig.stop)}, target ${fmtPrice(sig.target)} (R:R ${sig.rr.toFixed(1)}), model agreement ${sig.agreement}/${sig.agreementTotal}${sig.isNew ? " — new this month" : ""}`,
   );
   const body = [
-    `Here's the picture as of ${ctx.dataAsOf} (bundled sample closes, Nov 2024 – Oct 2026).`,
+    `Here's the picture as of ${ctx.dataAsOf} (bundled sample closes, Oct 2024 – Oct 2026).`,
     `Best 2-year backtest so far: ${best.name} at ${signedPct1(best.backtest.total)} (max drawdown ${pct1(best.backtest.maxDD)}). Weakest: ${worst.name} at ${signedPct1(worst.backtest.total)}.`,
-    `Today's strongest signals:`,
+    `Strongest sample signals (as of Nov 25, 2026 — stale sample, not live):`,
     ...lines,
-    `Open Today's signals to see all ${allSignals.length} signals across the six strategies, or the Leaderboard for the full ranking.`,
+    `Open Signals (sample) to see all ${allSignals.length} signals across the six strategies, or the Leaderboard for the full ranking.`,
   ].join("\n");
   return withDisclaimer(body);
 }
@@ -274,7 +274,7 @@ function leaderboardAnswer(ctx: GenieContext): string {
   const ranked = [...ctx.strategies].sort((a, b) => b.backtest.total - a.backtest.total);
   const lines = ranked.map((s, i) => `${i + 1}. ${strategyLine(s)}`);
   const body = [
-    `The Leaderboard ranks all six strategies by their 2-year hypothetical backtest return (Nov 2024 – Oct 2026, monthly rebalance, bundled sample closes):`,
+    `The Leaderboard ranks all six strategies by their 2-year hypothetical backtest return (Oct 2024 – Oct 2026, monthly rebalance, bundled sample closes):`,
     ...lines,
     `Past hypothetical performance does not guarantee future results — and the ranking moves when the data refreshes. The History Lab shows each strategy's full backtest, stress view and walk-forward check.`,
   ].join("\n");
@@ -290,14 +290,14 @@ function strategyAnswer(s: StrategyGenieData): string {
     )
     .join("; ");
   const body = [
-    `${s.name} — ${s.tagline}. ${s.tier === "premium" ? "Premium tier (free today; flagged for a later freemium switch)." : "Free tier."}`,
+    `${s.name} — ${s.tagline}. ${s.tier === "premium" ? "Premium tier (free in this Beta; flagged for a later freemium switch)." : "Free tier."}`,
     `What it does: ${s.explains.does}`,
     `When it tends to work: ${s.explains.when}`,
     `Risks: ${s.explains.risks}`,
     `Rule: ${s.mandate}`,
     `Models behind it: ${s.models.join(", ")}. ${s.modelNote}`,
-    `2-year hypothetical backtest (Nov 2024 – Oct 2026): total return ${signedPct1(bt.total)} (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)}), max drawdown ${pct1(bt.maxDD)} from the ${MONTH_LABELS[bt.peakMonth]} peak to the ${MONTH_LABELS[bt.valleyMonth]} valley, annualised volatility ${pct1(bt.vol)}, estimated costs ${pct1(bt.estCostPct)} over ${bt.trades} trades, ${bt.stopExits} stop exits at a ${Math.round(s.stopPct * 100)}% stop per position.`,
-    `Today's signals: ${sigs || "none"}.`,
+    `2-year hypothetical backtest (Oct 2024 – Oct 2026): total return ${signedPct1(bt.total)} (Year 1 ${signedPct1(bt.year1Total)}, Year 2 ${signedPct1(bt.year2Total)}), max drawdown ${pct1(bt.maxDD)} from the ${MONTH_LABELS[bt.peakMonth]} peak to the ${MONTH_LABELS[bt.valleyMonth]} valley, annualised volatility ${pct1(bt.vol)}, estimated costs ${pct1(bt.estCostPct)} over ${bt.trades} trades, ${bt.stopExits} stop exits at a ${Math.round(s.stopPct * 100)}% stop per position.`,
+    `Sample signals (as of Nov 25, 2026 — stale): ${sigs || "none"}.`,
     s.id === "growth-momentum"
       ? `Honest caveat: the ${Math.round(s.stopPct * 100)}% stop caps each trade, NOT the portfolio. This strategy lost ${signedPct1(bt.total)} over two years with a ${pct1(bt.maxDD)} drawdown even though the stop fired ${bt.stopExits} times — it kept re-entering the next month and losing again. See the Stress view in the History Lab.`
       : "",
@@ -314,7 +314,7 @@ function compareAnswer(a: StrategyGenieData, b: StrategyGenieData): string {
   const winner = a.backtest.total >= b.backtest.total ? a : b;
   const safer = a.backtest.maxDD >= b.backtest.maxDD ? a : b;
   const body = [
-    `Comparing the two 2-year hypothetical backtests (Nov 2024 – Oct 2026):`,
+    `Comparing the two 2-year hypothetical backtests (Oct 2024 – Oct 2026):`,
     rows,
     `${winner.name} returned more over the two years; ${safer.name} had the smaller worst fall (max drawdown ${pct1(safer.backtest.maxDD)} vs ${pct1(winner === a ? b.backtest.maxDD : a.backtest.maxDD)}).`,
     `${a.name}: ${a.mandate}`,
@@ -412,7 +412,7 @@ const INTENTS: Intent[] = [
       const lines = ranked.map((s) => strategyLine(s));
       return withDisclaimer(
         [
-          `A backtest replays a fixed rule on old prices — here, 2 years of bundled sample closes (Nov 2024 – Oct 2026), monthly rebalance, no transaction costs, no taxes, no dividends. The app shows total return, max drawdown, year-1 vs year-2 returns and stop exits for each strategy:`,
+          `A backtest replays a fixed rule on old prices — here, 2 years of bundled sample closes (Oct 2024 – Oct 2026), monthly rebalance, no transaction costs, no taxes, no dividends. The app shows total return, max drawdown, year-1 vs year-2 returns and stop exits for each strategy:`,
           ...lines,
           `Backtests are hypothetical and easy to make look good on the past. The History Lab adds a walk-forward check (tune on year 1, test untouched on year 2) and a self-tuning loop with rollback — and forward paper trading is the real test. Past results never promise future results.`,
         ].join("\n"),
@@ -436,7 +436,7 @@ const INTENTS: Intent[] = [
   },
   {
     id: "signals",
-    keywords: ["signal", "signals", "today's signals", "picks", "what are the signals"],
+    keywords: ["signal", "signals", "today's signals", "sample signals", "picks", "what are the signals"],
     answer: (ctx) => {
       const lines = ctx.strategies.flatMap((s) =>
         s.signals.map(
@@ -446,7 +446,7 @@ const INTENTS: Intent[] = [
       );
       return withDisclaimer(
         [
-          `Today's signals are the picks each strategy's rule makes on the latest bundled closes (${ctx.dataAsOf}). Each signal shows entry, stop and target — the target is always 2.5× the stop distance (risk:reward 2.5), and the stop is the strategy's per-position stop (12%, or 10% for Tactical Rotation).`,
+          `The sample signals are the picks each strategy's rule makes on the Oct 2026 bundled sample closes (snapshot as of ${ctx.dataAsOf} — stale, not live, no daily refresh). Each signal shows entry, stop and target — the target is always 2.5× the stop distance (risk:reward 2.5), and the stop is the strategy's per-position stop (12%, or 10% for Tactical Rotation).`,
           ...lines,
           `Model agreement is how many of that strategy's own models back the pick (out of 3, 4 or 5 — never a fixed 5). A signal is a screening result, not a buy order.`,
         ].join("\n"),
@@ -468,7 +468,7 @@ const INTENTS: Intent[] = [
     keywords: ["basket", "basket buy"],
     answer: fixed(
       withDisclaimer(
-        `A basket buy buys several signals at once with paper money. On Today's signals, tick the Basket checkbox on the signals you want, then "Review basket" — the preview shows the total cost up front before you commit. Buying spends your paper cash split by each signal's target weight, in whole shares only. It is a quick way to practise holding several signals at once instead of buying one by one.`,
+        `A basket buy buys several signals at once with paper money. On Signals (sample), tick the Basket checkbox on the signals you want, then "Review basket" — the preview shows the total cost up front before you commit. Buying spends your paper cash split by each signal's target weight, in whole shares only. It is a quick way to practise holding several signals at once instead of buying one by one.`,
       ),
     ),
   },
@@ -559,7 +559,7 @@ const INTENTS: Intent[] = [
     keywords: ["watchlist", "watch list", "follow", "track a stock"],
     answer: (ctx) => {
       const w = ctx.paper.watchlist;
-      return `Your watchlist now: ${w.length ? w.join(", ") : "empty"}. On Today's signals, tap the star next to any signal to add or remove it — in Personal mode, stocks you hold or watch get flagged on the signal rows. The watchlist lives on this device only.`;
+      return `Your watchlist now: ${w.length ? w.join(", ") : "empty"}. On Signals (sample), tap the star next to any signal to add or remove it — in Personal mode, stocks you hold or watch get flagged on the signal rows. The watchlist lives on this device only.`;
     },
   },
   {
@@ -584,7 +584,7 @@ const INTENTS: Intent[] = [
     keywords: ["not do", "limit", "limitation", "disclaimer", "advice", "real order", "live order", "broker", "does it buy", "is this advice", "recommendation"],
     answer: fixed(
       withDisclaimer(
-        `What Strategy Lab does NOT do: it is not a broker, it never places a live order, and it never gives investment advice. Everything is signals and paper trading only, with virtual money on bundled sample data (Nov 2024 – Oct 2026, as of ${DATA_AS_OF}). Backtests are hypothetical replays — past performance does not guarantee future results. Model names (GPT-6.2 Astra, Claude Fable 5.2, Gemini, Groq GPT-OSS, DeepSeek, Mistral, Grok, Perplexity Sonar, Cohere) refer to the published model panels behind each strategy — no live model calls are made from this app.`,
+        `What Strategy Lab does NOT do: it is not a broker, it never places a live order, and it never gives investment advice. Everything is signals and paper trading only, with virtual money on bundled sample data (Oct 2024 – Oct 2026, as of ${DATA_AS_OF}). Backtests are hypothetical replays — past performance does not guarantee future results. Model names (GPT-6.2 Astra, Claude Fable 5.2, Gemini, Groq GPT-OSS, DeepSeek, Mistral, Grok, Perplexity Sonar, Cohere) refer to the published model panels behind each strategy — no live model calls are made for the strategies — Genie voice is the only live AI call in this app, grounded in the app's own sample data.`,
       ),
     ),
   },
@@ -592,13 +592,13 @@ const INTENTS: Intent[] = [
     id: "help",
     keywords: ["help", "how do i use", "how to use", "what can you", "guide"],
     answer: fixed(
-      `I can help with how to use Strategy Lab — the six strategies and their backtests, today's signals, paper trading, GTT orders, baskets, the History Lab (backtests, Time Machine, walk-forward, self-tuning), the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).`,
+      `I can help with how to use Strategy Lab — the six strategies and their backtests, the sample signals (as of Nov 25, 2026 — stale), paper trading, GTT orders, baskets, the History Lab (backtests, Time Machine, walk-forward, self-tuning), the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).`,
     ),
   },
 ];
 
 const FALLBACK =
-  "I can help with how to use Strategy Lab — the six strategies and their backtests, today's signals, paper trading, GTT orders, baskets, the History Lab, the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).";
+  "I can help with how to use Strategy Lab — the six strategies and their backtests, the sample signals (as of Nov 25, 2026 — stale), paper trading, GTT orders, baskets, the History Lab, the rule builder, and what each figure means. Try one of the suggestions below, or ask about a stock by its name or symbol (for example, NVDA).";
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -677,7 +677,7 @@ export function answerQuestion(text: string, ctx: GenieContext): { text: string 
  */
 export function buildLiveSnapshot(ctx: GenieContext): string {
   const lines: string[] = [];
-  lines.push(`Data as of: ${ctx.dataAsOf} (bundled sample closes, Nov 2024 – Oct 2026; monthly data only, no news feed).`);
+  lines.push(`Data as of: ${ctx.dataAsOf} (bundled sample closes, Oct 2024 – Oct 2026; monthly data only, no news feed).`);
   const ranked = [...ctx.strategies].sort((a, b) => b.backtest.total - a.backtest.total);
   lines.push(
     "Strategies (2-year hypothetical backtest, total return / max drawdown / stop exits): " +
@@ -693,7 +693,7 @@ export function buildLiveSnapshot(ctx: GenieContext): string {
     .sort((a, b) => b.sig.mom6 - a.sig.mom6)
     .slice(0, 5);
   lines.push(
-    "Top signals today: " +
+    "Top sample signals (as of Nov 25, 2026 — stale): " +
       top.map(({ s, sig }) => `${sig.sym} (${s.name}, entry ${fmtPrice(sig.entry)}, stop ${fmtPrice(sig.stop)}, target ${fmtPrice(sig.target)}, R:R ${sig.rr.toFixed(1)})`).join("; ") +
       ".",
   );

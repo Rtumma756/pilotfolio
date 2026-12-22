@@ -6,9 +6,10 @@
 //
 // Every figure on this page is derived from the same engine the app uses
 // (lib/engine.ts + lib/data.ts) — never hard-coded showcase numbers.
-// Backtests are hypothetical, on bundled sample closes Nov 2024 – Oct 2026.
+// Backtests are hypothetical, on bundled sample closes Oct 2024 – Oct 2026
+// (snapshot as of Nov 25, 2026 — stale, not live). Beta, paper-only.
 import Link from "next/link";
-import { STRATEGIES, DATA_AS_OF, fmtPct, fmtMoney } from "../lib/data";
+import { STRATEGIES, DATA_STALE_LABEL, fmtPct, fmtMoney } from "../lib/data";
 import { backtest, worstDrawdown } from "../lib/engine";
 
 // --- Derived proof figures (single source of truth) -------------------------
@@ -69,7 +70,7 @@ const STEPS = [
   },
   {
     n: "2",
-    title: "See today's signals",
+    title: "See the sample signals",
     line: "Each pick shows entry, stop and target — nothing to guess.",
     visual: (
       <svg viewBox="0 0 200 64" className="w-100" style={{ height: 64, display: "block" }} role="img" aria-label="Entry, stop and target levels on a rising price line">
@@ -106,8 +107,8 @@ const FEATURES = [
     ),
   },
   {
-    title: "Today's signals",
-    line: "What the rules say now — entry, stop, target, per strategy.",
+    title: "Signals (sample)",
+    line: "Sample signals as of Nov 25, 2026 (stale) — entry, stop, target, per strategy.",
     icon: (
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#2563eb" strokeWidth="2" fill="none" /><path d="M12 7v5l3 3" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
     ),
@@ -148,7 +149,7 @@ export default function Landing() {
       {/* Sticky nav (W6): logo, links, one CTA */}
       <nav className="navbar sticky-top bg-body border-bottom" aria-label="Landing">
         <div className="container">
-          <span className="navbar-brand fw-bold">Strategy Lab</span>
+          <span className="navbar-brand fw-bold">Strategy Lab <span className="badge text-bg-warning align-middle">Beta</span></span>
           <div className="d-none d-md-flex gap-3 small">
             <a className="nav-link" href="#how">How it works</a>
             <a className="nav-link" href="#features">Features</a>
@@ -158,14 +159,21 @@ export default function Landing() {
         </div>
       </nav>
 
+      <div className="container">
+        <div className="alert alert-warning py-2 px-3 mt-3 mb-0 small" role="note" aria-label="Beta, paper-only, not investment advice">
+          <strong>Beta · Paper-only</strong> — virtual money only, no live orders, no broker
+          connected. Facilitator tool, <strong>not investment advice</strong>. {DATA_STALE_LABEL}.
+        </div>
+      </div>
+
       <main className="container pb-4">
         {/* Hero (W6 + Clario): headline + one-line value + dual CTA + dashboard visual */}
         <section className="text-center py-4 py-lg-5 hero-anim">
-          <p><span className="badge text-bg-light border">Free · Paper-only · Not investment advice</span></p>
+          <p><span className="badge text-bg-warning me-1">Beta</span><span className="badge text-bg-light border">Free · Paper-only · Not investment advice · Stale sample data</span></p>
           <h1 className="display-6 fw-bold mb-2">Six AI-model strategies. One paper portfolio.</h1>
           <p className="lead mb-3 mx-auto" style={{ maxWidth: 640 }}>
             Strategy Lab ranks six AI-model strategies on 2-year backtests — then lets you
-            practise them with $100,000 of virtual money. No real money, no broker.
+            practise them with $100,000 of virtual money on stale bundled sample data (as of Nov 25, 2026 — not live). No real money, no broker.
           </p>
           <div className="d-flex flex-column flex-sm-row gap-2 justify-content-center">
             <Link href="/app" className="btn btn-primary btn-lg">Launch app</Link>
@@ -181,7 +189,7 @@ export default function Landing() {
               <h2 className="h6 mb-0">Top backtest — {TOP.s.name}</h2>
               <span className="badge text-bg-success">{fmtPct(TOP.bt.total)} over 2 years</span>
             </div>
-            <p className="small text-muted mb-2">Hypothetical backtest on bundled sample closes, Nov 2024 – Oct 2026.</p>
+            <p className="small text-muted mb-2">Hypothetical backtest on bundled sample closes, Oct 2024 – Oct 2026 (snapshot as of Nov 25, 2026 — stale, not live).</p>
             <CurveVisual />
           </div>
         </section>
@@ -255,10 +263,10 @@ export default function Landing() {
         {/* Free note */}
         <section id="free" className="card mb-5 hero-anim" aria-label="Free">
           <div className="card-body text-center py-4">
-            <h2 className="h4 mb-1">Free today</h2>
+            <h2 className="h4 mb-1">Free in this Beta</h2>
             <p className="mb-0 text-muted">
-              All six strategies are free today — {FREE_COUNT} free and {STRATEGIES.length - FREE_COUNT} premium-flagged
-              for a later freemium switch. No paywall, no billing, no broker, no paid APIs.
+              All six strategies are free in this Beta — {FREE_COUNT} free and {STRATEGIES.length - FREE_COUNT} premium-flagged
+              for a later freemium switch. No paywall, no billing, no broker.
             </p>
           </div>
         </section>
@@ -273,8 +281,8 @@ export default function Landing() {
 
       <footer className="border-top py-4 small text-muted">
         <div className="container">
-          <p className="mb-1"><strong>Strategy Lab</strong> is a facilitator tool — not investment advice. Signals only, paper-only; no live orders are placed and no broker is connected.</p>
-          <p className="mb-0">Hypothetical backtests on bundled sample closes (Nov 2024 – Oct 2026), not a live feed and not real market data. Data as of {DATA_AS_OF}. Past performance does not guarantee future results.</p>
+          <p className="mb-1"><strong>Strategy Lab (Beta)</strong> is a facilitator tool — not investment advice. Signals only, paper-only; no live orders are placed and no broker is connected.</p>
+          <p className="mb-0">Hypothetical backtests on bundled sample closes (Oct 2024 – Oct 2026), not a live feed and not real market data. {DATA_STALE_LABEL}. Past performance does not guarantee future results.</p>
         </div>
       </footer>
     </div>

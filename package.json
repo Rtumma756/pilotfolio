@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "playwright test"
+    "test": "playwright test",
+    "audit:check": "node scripts/audit-check.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

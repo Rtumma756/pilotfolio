@@ -11,7 +11,7 @@
  *  - all seven views reachable from the nav;
  *  - leaderboard: all six strategies, drawdown / volatility / costs,
  *    Tactical Rotation worst drawdown −30.50% (proven-good 1–2);
- *  - Today's signals honesty box: per-trade stop wording AND the
+ *  - Signals (sample) honesty box: per-trade stop wording AND the
  *    worst-drawdown figure from worstDrawdown() (rule 3,
  *    proven-good 3 — the Dec 2 UAT partial fail must never recur);
  *  - paper account: virtual $100,000, GTT orders with paired
@@ -20,7 +20,7 @@
  *    advice (rule 4);
  *  - History Lab present with hypothetical labelling (rule 6–7);
  *  - 390px: no horizontal overflow on Home / Leaderboard /
- *    Today's signals, no console errors (proven-good 6).
+ *    Signals (sample), no console errors (proven-good 6).
  *
  * Phone-test items in QUALITY-BAR.md (his-phone leaderboard eyeball,
  * Genie real voice) CANNOT be checked here and are not claimed.
@@ -48,7 +48,7 @@ function collectErrors(page: Page): string[] {
 }
 
 async function goView(page: Page, name: string) {
-  await page.getByRole("button", { name }).first().click();
+  await page.getByRole("link", { name }).first().click();
 }
 
 test("homepage serves 200 with Strategy Lab heading and disclaimers", async ({ page, request }) => {
@@ -65,7 +65,7 @@ test("homepage serves 200 with Strategy Lab heading and disclaimers", async ({ p
   const body = page.locator("body");
   await expect(body).toContainText("Strategy Lab");
   await expect(body).toContainText("Paper-only. No live orders, no broker connected. Not investment advice.");
-  await expect(body).toContainText("Daily refresh 06:30 ET");
+  await expect(body).toContainText("stale, not live, no daily refresh");
   await expect(body).toContainText("facilitator tool — not investment advice");
   await expect(page.locator("main")).toContainText("Build your portfolio, on paper first.");
   expect(errors).toEqual([]);
@@ -76,8 +76,8 @@ test("all seven views are reachable from the nav", async ({ page }) => {
   await page.goto("/app");
   await goView(page, "Leaderboard");
   await expect(page.locator("main")).toContainText("Strategy leaderboard");
-  await goView(page, "Today's signals");
-  await expect(page.locator("main")).toContainText("Today's signals");
+  await goView(page, "Signals (sample)");
+  await expect(page.locator("main")).toContainText("Signals (sample)");
   await goView(page, "Paper account");
   await expect(page.locator("main")).toContainText("Paper account — virtual $100,000");
   await goView(page, "History Lab");
@@ -112,7 +112,7 @@ test("leaderboard shows all six strategies with drawdown, volatility, costs", as
 test("signals honesty box shows the worst-drawdown figure, not just the line", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("/app");
-  await goView(page, "Today's signals");
+  await goView(page, "Signals (sample)");
   const main = page.locator("main");
   await expect(main).toContainText("Loss-limit honesty");
   await expect(main).toContainText("per trade");
@@ -121,7 +121,7 @@ test("signals honesty box shows the worst-drawdown figure, not just the line", a
   await expect(main).toContainText("peak-to-valley");
   await expect(main).toContainText("-30.50%");
   await expect(main).toContainText("times");
-  // All six strategies signal today.
+  // All six strategies have sample signals.
   for (const name of STRATEGIES) {
     await expect(main).toContainText(name);
   }
@@ -174,7 +174,7 @@ test("History Lab labels backtests hypothetical and keeps the stress view", asyn
   expect(errors).toEqual([]);
 });
 
-test("390px: no horizontal overflow on Home, Leaderboard, Today's signals", async ({ page }) => {
+test("390px: no horizontal overflow on Home, Leaderboard, Signals (sample)", async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app");
@@ -183,7 +183,7 @@ test("390px: no horizontal overflow on Home, Leaderboard, Today's signals", asyn
   expect(await overflow()).toBe(0);
   await goView(page, "Leaderboard");
   expect(await overflow()).toBe(0);
-  await goView(page, "Today's signals");
+  await goView(page, "Signals (sample)");
   expect(await overflow()).toBe(0);
   expect(errors).toEqual([]);
 });
@@ -282,12 +282,12 @@ test("benchmark: backtest window matches the data (ends Oct 2026, not Nov 2026)"
   await page.goto("/app");
   await goView(page, "Leaderboard");
   const main = page.locator("main");
-  await expect(main).toContainText("Nov 2024 – Oct 2026");
+  await expect(main).toContainText("Oct 2024 – Oct 2026");
   await expect(main).not.toContainText("Nov 2024 – Nov 2026");
   // The replay slider's last month is Oct 2026 — the copy must agree.
   await goView(page, "Paper account");
   await expect(main).toContainText("Month: Oct 2026");
-  await expect(main).toContainText("Drag the slider through Nov 2024 – Oct 2026");
+  await expect(main).toContainText("Drag the slider from the Oct 2024 start through Oct 2026");
   await expect(main).not.toContainText("Nov 2024 – Nov 2026");
   expect(errors).toEqual([]);
 });

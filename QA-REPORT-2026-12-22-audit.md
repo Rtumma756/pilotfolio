@@ -1,0 +1,262 @@
+# Pilotfolio — Audit Fix QA Report (2026-12-22)
+
+Branch: `pilotfolio-audit-fix-20261222` (from `main` @ `aef17ed`)
+Scope approved by Rakesh Dec 22, 10:06 a.m. EST: Preview + QA tester only,
+**no promotion, no merge to main**, low Vercel burn (Fluid CPU at 75% of free
+allowance). Product stance unchanged: portfolio builder, paper-only,
+facilitator tool, not investment advice, Beta.
+
+## Audit findings (code first)
+
+- Fully client-side app with bundled sample data. **No API routes**
+  (`app/api` absent), **no `fetch()`**, no mutating HTTP methods — so CSRF
+  Origin/Sec-Fetch-Site guards and request body caps are **not applicable**
+  (nothing mutates server-side; paper-account state is localStorage only).
+  `scripts/audit-check.mjs` asserts this stays true; if an API route is ever
+  added, those guards become required and the check must be extended.
+- **No microphone/camera/geolocation** (no `getUserMedia`,
+  `SpeechRecognition`, `MediaRecorder`), **no Web Workers**, **no `blob:`**
+  URLs, **no external origins** (only `/growth-bg.jpg` + bundled assets).
+  Therefore `microphone=()`/`camera=()` are denied outright and CSP needs
+  only `'self'` (+ `data:` for img/font).
+- Before this fix: no security headers at all, `X-Powered-By` on, no Beta
+  labelling, Bootstrap `btn-sm`/`btn-close` targets below 44px, no explicit
+  horizontal-overflow guard.
+
+## Changes (zero logic/scoring/backtest diff)
+
+- `next.config.ts` — security headers on `/:path*` (all routes incl. 404):
+  CSP (`default-src 'self'`; `script-src`/`style-src` `'self' 'unsafe-inline'`
+  — required by Next inline bootstrap + inline theme-init script and inline
+  style props; no eval, no wildcard; `object-src 'none'`,
+  `frame-ancestors 'none'`, `base-uri`/`form-action 'self'`,
+  `connect-src`/`worker-src 'self'`, `upgrade-insecure-requests`),
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(),
+  usb=(), bluetooth=(), serial=(), midi=(), display-capture=()`,
+  HSTS `max-age=31536000; includeSubDomains`, COOP/CORP `same-origin`,
+  `X-DNS-Prefetch-Control: off`. `poweredByHeader: false`.
+- `app/layout.tsx` — title now "Portfolio Builder (Beta) — DIY Portfolio
+  Management · Paper-only, not investment advice"; description leads with
+  Beta + paper-only/virtual-money/no-live-orders.
+- `app/page.tsx` — Beta badge in sidebar, mobile topbar and home hero
+  (hero also: "Paper-only · virtual money" + "Not investment advice" badges);
+  honesty strip on **every view** (phone + desktop): "Beta · Paper-only —
+  virtual money only, no live orders, no broker connected. Facilitator tool,
+  not investment advice." Footer: "Portfolio Builder (Beta)".
+- `app/globals.css` — 390px overflow guard (`overflow-x: clip` on html/body
+  so the sticky topbar still works, media `max-width: 100%`, internal table
+  scrolling, `min-width: 0` containers, word-wrap) and 44px touch targets
+  for `.btn`/`.btn-sm`/btn-group, `.nav-link`, form controls/selects
+  (incl. `-sm`), `summary` (inline summary via `inline-flex`), `.btn-close`
+  (44×44), sortable table-header buttons, range inputs, and the basket
+  checkbox label target (`.pf-check-target`).
+- `components/Signals.tsx` — basket checkbox wrapped in the 44px
+  `.pf-check-target` label; same `checked`/`onChange`, no logic change.
+- `scripts/audit-check.mjs` + `npm run audit:check` — 51 static assertions
+  (headers/CSP/Permissions-Policy, labels, 44px/overflow CSS, no-API/no-fetch/
+  no-mic/no-worker/no-blob/no-external-origin, engine/data/store unchanged
+  vs `main`).
+
+Untouched: `lib/engine.ts`, `lib/data.ts`, `lib/store.tsx` and every other
+component — scoring, backtest, signals and paper-account logic identical.
+
+## Verification (local, before deploy)
+
+- `npm run audit:check` — **all 51 assertions PASS**.
+- `npx tsc --noEmit` — clean.
+- `npm run build` — Next.js 16.4.6 production build green; routes `/`,
+  `/_not-found`, `/icon.svg` all static. (No test runner/test script exists
+  in this repo; audit-check is the regression gate for this round.)
+- Local production server (`next start`): `GET /` 200 with the full header
+  set above and **no `X-Powered-By`**; `GET /nope` 404 carries the same CSP/
+  frame/permissions headers; served HTML title carries Beta + paper-only +
+  not-investment-advice, honesty strip present.
+
+## Deploy
+
+One Preview only: single push of `pilotfolio-audit-fix-20261222` to the
+Git-linked Vercel project `pilotfolio` (branch deployment, target null).
+No promotion, no alias move, no merge to `main`. Live header/label
+verification (minimal GETs) is recorded in the builder handoff for this
+round; the Preview URL is the branch deployment of this commit.
+
+## Residuals / not claimed
+
+- CSP keeps `'unsafe-inline'` for script/style (Next inline bootstrap, theme
+  script, inline styles). Removing it needs nonce plumbing — out of scope for
+  this zero-logic round; noted for a future hardening pass.
+- No real-phone (390px device) or signed-in UAT claimed by the builder —
+  overflow/touch-target evidence is CSS + static assertions; independent QA
+  tester verdict on the Preview is the next step, per approval.
+- Production still serves an older deployment; nothing in this round changes
+  that. Promotion remains a separate approval after tester pass.
+- Bundled sample data / hypothetical backtests unchanged and still labelled
+  as such in-app; premium strategies remain flagged-but-free.
+
+## Guest-UAT fix round (2026-12-22, approved 10:22 a.m. EST)
+
+Preview only, no promotion, production untouched, one Preview deploy.
+Beta / paper-only / not-investment-advice stance unchanged; no live broker
+or order path; CSP/security headers intact; 44px/390px guards intact.
+Zero scoring/backtest logic change: strategy rules, seed and store substance
+unchanged; the only engine change is an additive display-only `mom12` field.
+All six strategy totals/drawdowns/stop counts re-computed identical before
+and after (Growth Momentum −23.56% / −27.03% / 4 stops).
+
+1. **Dialogs transparent (most serious)** — root cause: Bootstrap scopes
+   `--bs-modal-bg` to `.modal`; the custom overlay card is not inside
+   `.modal`, so it rendered transparent and page text showed through.
+   `.pf-modal-card` now has a solid `var(--bs-body-bg)` background, body text
+   colour, border, radius and shadow in both themes (Trade, GTT, basket,
+   reset dialogs; Cancel clearly visible).
+2. **Dark mode washed headings** — the light photo scrims were unscoped, so
+   near-white washes sat behind light dark-mode text (Learn & brokers).
+   All scrims are now scoped `:root:not([data-bs-theme="dark"])`; dark mode
+   has no photo and no scrim. Mobile pills + tables use theme surfaces.
+3. **Stale data labelled as today** — removed "Today's signals", "New today",
+   "Daily refresh 06:30 ET", "latest refresh closes", "free today". Now:
+   "Signals (sample) — as of Nov 25, 2026", "New vs prior month", and a
+   persistent honesty strip: "Bundled sample snapshot as of Nov 25, 2026 —
+   stale, not live, no daily refresh". No fresh data invented.
+4. **Date ranges disagreed** — actual series is an Oct 2024 start close plus
+   24 monthly closes to **Oct 2026** (25 points; the "Nov 2026" month label
+   is never reached). All copy reconciled to Oct 2024 – Oct 2026, matching
+   charts/slider; Builder month table now derives from `MONTH_LABELS`
+   (Nov 2024 – Oct 2026 return months).
+5. **Drawdown mismatch** — computed source is single: `backtest(rule).maxDD`
+   renders in Leaderboard, History Lab and Rule builder; Growth Momentum is
+   **−27.03%** (peak Oct 2025 → valley Sep 2026) on all three. −27.29%
+   appears nowhere in code (likely derived from rounded peak/valley dollars
+   in UAT). Basis now labelled on each surface ("same computed figure…").
+6. **Model/basis labels** — Flagship tagline now exact versions
+   "GPT-6.2 Astra + Claude Fable 5.2 + Gemini 4 Carbon agree", matching the
+   model list; footer no longer lists mismatched generic names. Signals
+   momentum column is now the strategy's ranking basis (12-mo for Dividend
+   Compounders, with 6/3-mo as labelled context); Dividend mandate text now
+   matches the actual rule (all five held, ranked by 12-mo momentum).
+7. **Deep links** — hash routing: `#home #leaderboard #signals #paper #lab
+   #lab/<strategy-id> #builder #learn`; nav items are real anchors;
+   reload/share restore the section and browser Back/Forward restore via
+   `hashchange`. Invalid lab ids fall back to the Lab default.
+8. **Photo contrast + Canada context** — light wash raised 0.45 → 0.70,
+   scrims strengthened, tables on solid surfaces. Broker guide gains a
+   Canada note (US-focused/IRA caveat, TFSA/RRSP/non-registered, FX and
+   withholding differ, verify Canadian eligibility/registration/fees) —
+   no broker availability invented.
+
+### Verification (local, before the single Preview push)
+
+- `npm run audit:check` — **91 assertions PASS** (51 prior + 40 new UAT
+  assertions: modal solid bg, dark-scoped scrims, banned freshness claims,
+  stale label, date range, single-source drawdown, exact model versions,
+  ranking-basis column, hash routing, Canada caveat, unchanged rules/seed).
+- `npx tsc --noEmit` — clean. `npm run build` — green, routes `/`,
+  `/_not-found`, `/icon.svg` static. (No test runner in repo; audit-check
+  is the regression gate.)
+- Local production server: `GET /` 200, full CSP/security header set, no
+  `X-Powered-By`; HTML carries Beta/paper-only + stale-sample strip and
+  `#signals` deep link; zero "Today's signals" strings.
+- Engine re-run: all six totals/maxDD/stops identical to pre-fix values.
+
+### Residuals / not claimed
+
+- Builder has no live browser: dialog background, dark-mode Learn, stale
+  label and deep-link/Back behaviour need parent browser re-UAT on the
+  Preview (steps in builder handoff). Hash routing renders Home first on
+  the server, then applies the hash on mount (brief flash possible).
+- CSP still keeps `'unsafe-inline'` script/style (unchanged, noted above).
+- Sample data remains stale by design until a real refresh exists; labels
+  now say so everywhere instead of implying freshness.
+- Production untouched; promotion remains a separate approval after
+  re-UAT/tester pass.
+
+---
+
+## Reconcile onto main — 2026-12-22 (branch `pilotfolio-reconcile-main-20261222`)
+
+Rakesh approved (Dec 22, 12:18 p.m. EST) reconciling the audit fixes onto
+current `origin/main` (`63d3f7e`, Dec 5–6: W6 landing at `/`, app at
+`/app`, Genie, QUALITY-BAR/regression suites, shared-engine wiring), which
+the audit branch (`3268c8c`, forked from stale `aef17ed`) lacked — audit
+production had no landing and `/app` 404'd. True merge of the audit branch
+into a branch from `origin/main`; Preview only, no promotion, main not
+merged/pushed. Preview URL/deployment id are in the builder handoff (not
+re-pushed after deploy, to avoid a second Preview build).
+
+### Conflicts (11 files) and resolutions — both sides preserved
+
+- `.gitignore`, `package.json`: union (`test-results/` + `tsconfig.tsbuildinfo`;
+  `test` + `audit:check` scripts).
+- `app/layout.tsx`: title = "Strategy Lab (Beta) — DIY Portfolio Management ·
+  Paper-only, not investment advice" (main rename + audit Beta/paper labels).
+- `app/globals.css`: union — main Genie + hero-animation CSS and audit
+  modal-clip/dark-contrast CSS, braces closed so neither block is swallowed
+  by the other's `@media`.
+- `app/page.tsx` (structural): main's landing kept at `/`; the audit app-shell
+  changes were ported into `app/app/page.tsx` (Beta badges, honesty strip,
+  stale-sample labels, hash deep links + Back, anchor nav, footer disclosure),
+  adapted to the Strategy Lab name. Landing gained the same honesty strip,
+  Beta badge, stale-sample wording ("Signals (sample)", "Free in this Beta",
+  Oct 2024 – Oct 2026) — no live/today/advice overclaims.
+- `components/Lab|Leaderboard|Paper.tsx`, `lib/data.ts`: audit stale/date
+  wording (Oct 2024 start + 24 closes to Oct 2026, snapshot Nov 25, 2026
+  stale) with main's additions kept (Leaderboard cost note/volatility,
+  shared-engine wiring).
+- `components/Signals.tsx`, `lib/engine.ts`: import unions — audit
+  `lastClose` single-source price + main `worstDrawdown`/`STRATEGIES`.
+- Genie copy (`lib/genie.ts`, `components/Genie.tsx`, `lib/genie-live.ts`):
+  "today's signals" → sample signals as of Nov 25, 2026 (stale) in answers,
+  greetings and the Live snapshot/tool description; dates Oct 2024 – Oct
+  2026; "no live model calls" corrected — none for the strategies, Genie
+  voice is the only live AI call. ("today's signals" remains only as a Genie
+  keyword for user phrasing.)
+- Footer disclosure likewise corrected for Genie (audit text claimed no live
+  model calls at all, false once Genie is present).
+
+### CSP / Permissions-Policy adaptation for Genie (documented in next.config.ts)
+
+Audit policy (`microphone=()`, `connect-src 'self'`, `worker-src 'self'`)
+would have broken Genie Talk. Minimal, code-audited widening only:
+`microphone=(self)` (camera/geolocation/payment/etc. still denied),
+`connect-src 'self' wss://generativelanguage.googleapis.com` (Gemini Live
+WebSocket with the short-lived token; token/TTS fetches are same-origin
+`/api/genie-*`, key server-side), `worker-src 'self' blob:` (blob
+AudioWorklet mic-capture module). All other audit headers unchanged,
+applied to `/:path*` (landing, `/app`, Genie APIs); `X-Powered-By` off.
+`scripts/audit-check.mjs` updated to assert exactly this surface (only the
+two Genie API routes, client fetch only to `/api/genie-*`, only external
+origin generativelanguage.googleapis.com, mic self-only).
+
+### Verification (local)
+
+- `npm run audit:check` — all assertions PASS.
+- `npx tsc --noEmit` — clean (after `npm ci` for main's deps).
+- `npm run build` — green; routes `/`, `/app`, `/api/genie-live-token`,
+  `/api/genie-tts`, `/_not-found`, `/icon.svg`.
+- `npm test` (Playwright, production build on :3100) — **26/26 PASS**
+  (regression + hero + Genie suites; nav-role/label expectations updated for
+  anchor nav + "Signals (sample)"). First run's failures were a local
+  server that died between shell calls, not app failures; rerun in one
+  process passed fully.
+- Local headers: `/`, `/app`, `/api/genie-live-token` all 200 with full
+  CSP/security set, no `X-Powered-By`; honesty strip present on `/` and `/app`.
+- Engine/scoring unchanged by the reconcile: diff vs audit branch is only
+  main's preserved additions (volatility/est-costs/worst-drawdown display,
+  shared-engine wiring) + name/imports; strategy rules/seed asserted by
+  audit-check; Growth Momentum drawdown remains the single computed
+  `backtest().maxDD` (-27.03%).
+
+### Residuals / not claimed
+
+- Genie API routes (pre-existing on main, not introduced here) have no
+  Origin/Sec-Fetch-Site guard or body cap; token mint/TTS are unauthenticated
+  same-origin POSTs. Flagged for a separate fix decision — not silently
+  changed in a reconcile.
+- Real-phone/mic Genie voice, dialog focus trap and dark-mode visuals still
+  need independent-tester + parent browser UAT on the Preview; local
+  Playwright uses fake media devices.
+- `'unsafe-inline'` script/style remains (Next bootstrap + inline styles).
+- Production untouched; promotion and merging to main remain separate
+  approvals after tester pass + parent UAT.

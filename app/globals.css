@@ -11,8 +11,8 @@
 
 /* --- Photographic page background: one realistic photo, background layer only ---
    Over-the-shoulder photo of a person reviewing portfolio growth charts.
-   The wash over the photo is LIGHT (0.45) so the photo — and the monitor's
-   rising charts — stay clearly visible instead of reading as a watermark.
+   The wash over the photo is 0.70: guest UAT (Dec 22) found headings over
+   the 0.45 wash hard to read, so contrast wins over photo visibility.
    Text never sits on the bare photo: the hero, each section title, the
    footer and the mobile section pills carry their own soft local halo (an
    app-bg gradient fading to transparent), so dark text stays fully readable
@@ -22,7 +22,7 @@
 body {
   background-color: var(--app-bg);
   background-image:
-    linear-gradient(rgba(248, 250, 252, 0.45), rgba(248, 250, 252, 0.45)),
+    linear-gradient(rgba(248, 250, 252, 0.70), rgba(248, 250, 252, 0.70)),
     url("/growth-bg.jpg");
   background-size: cover;
   background-position: center;
@@ -33,14 +33,14 @@ body {
 
 /* Local scrims for the text that sits directly on the photo. Each fades to
    transparent at its edges, so the photo stays visible around the text. */
-main > div > .text-center.py-4.py-lg-5 {
+:root:not([data-bs-theme="dark"]) main > div > .text-center.py-4.py-lg-5 {
   background: radial-gradient(ellipse 70% 95% at 50% 50%,
-    rgba(248, 250, 252, 0.92) 0%,
-    rgba(248, 250, 252, 0.78) 55%,
+    rgba(248, 250, 252, 0.97) 0%,
+    rgba(248, 250, 252, 0.90) 55%,
     rgba(248, 250, 252, 0) 100%);
 }
 
-main div:has(> h2.h4) {
+:root:not([data-bs-theme="dark"]) main div:has(> h2.h4) {
   background: linear-gradient(90deg,
     rgba(248, 250, 252, 0.92) 0%,
     rgba(248, 250, 252, 0.88) 55%,
@@ -51,8 +51,9 @@ main div:has(> h2.h4) {
 /* Stray text blocks that sit directly on the photo outside any card: the
    section footnotes, the Learn "Broker-fit guide" heading + paragraph, and
    the Personal/Shared mode note. Same soft wash as the section titles. */
-main > div > p,
-main > div > h2.h5 {
+:root:not([data-bs-theme="dark"]) main > div > p,
+:root:not([data-bs-theme="dark"]) main > div > h2.h5,
+:root:not([data-bs-theme="dark"]) main > div > details:not(.card) {
   background: linear-gradient(90deg,
     rgba(248, 250, 252, 0.92) 0%,
     rgba(248, 250, 252, 0.88) 55%,
@@ -60,7 +61,7 @@ main > div > h2.h5 {
     rgba(248, 250, 252, 0.62) 100%);
 }
 
-footer {
+:root:not([data-bs-theme="dark"]) footer {
   background: linear-gradient(90deg,
     rgba(248, 250, 252, 0.92) 0%,
     rgba(248, 250, 252, 0.90) 65%,
@@ -72,7 +73,15 @@ footer {
    row. The unselected pills are #6c757d, which needs a true white backing
    to clear 4.5:1, so this one is opaque rather than a fade. */
 .app-main div[role="navigation"] {
-  background: #fff;
+  background: var(--bs-body-bg);
+  border-radius: 0.5rem;
+}
+
+/* Tables that sit directly on the photo (Leaderboard, broker guide) get a
+   solid theme surface so rows never compete with the picture. */
+main .table-responsive {
+  background: var(--bs-body-bg);
+  border-radius: 0.5rem;
 }
 
 [data-bs-theme="dark"] body {
@@ -245,6 +254,14 @@ th.sortable > button:hover {
   max-height: 90vh;
   overflow-y: auto;
   animation: pf-pop-in 0.18s ease;
+  /* Solid card surface in both themes: Bootstrap scopes --bs-modal-bg to
+     .modal, and this custom overlay is not inside .modal, so without this
+     the dialog was transparent and page text showed through the form. */
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg, 0.5rem);
+  box-shadow: 0 1rem 3rem rgba(2, 6, 23, 0.45);
 }
 
 /* --- Drawer ---------------------------------------------------------------- */
@@ -368,6 +385,109 @@ th.sortable > button:hover {
 
 svg {
   max-width: 100%;
+}
+
+/* --- Audit fix 2026-12-22: 390px overflow guard + 44px touch targets ------ */
+/* overflow-x: clip (not hidden) so the sticky topbar keeps working. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.container-fluid,
+.card,
+.card-body,
+main {
+  min-width: 0;
+}
+
+/* Wide tables scroll inside their own wrapper, never the page. */
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Long tickers/labels wrap instead of forcing the page wider. */
+p,
+li,
+td,
+th,
+.badge {
+  overflow-wrap: break-word;
+}
+
+/* Every interactive control gets a >=44px touch target (WCAG 2.5.8 / Apple
+   HIG), including Bootstrap's btn-sm / form-select-sm / btn-close variants. */
+.btn,
+.btn-sm,
+.btn-group-sm > .btn,
+.nav-link,
+.form-control,
+.form-select,
+.form-select-sm,
+summary {
+  min-height: 44px;
+}
+
+.btn,
+.btn-sm,
+.btn-group-sm > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close,
+.btn-close-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.75rem;
+  box-sizing: border-box;
+}
+
+/* Block summaries already honour min-height; the one inline summary
+   ("Learn more" in the disclaimer) needs inline-flex for the same target
+   without breaking its inline flow. */
+summary.d-inline {
+  display: inline-flex;
+  align-items: center;
+}
+
+th.sortable > button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+input[type="range"].form-range {
+  min-height: 44px;
+}
+
+/* Basket checkbox: the visible box stays compact, the label around it is
+   the 44px tap target (see components/Signals.tsx). */
+.pf-check-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.pf-check-target .form-check-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  flex: none;
 }
 
 /* --- Print-friendly reports ------------------------------------------------ */
@@ -600,4 +720,71 @@ svg {
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-anim { animation: none; }
+}
+
+
+/* --- Re-UAT fix 2026-12-22: modal clip, dark contrast -------------------- */
+/* GTT/trade dialogs clipped on short/phone viewports: card is a flex column
+   capped to the dynamic viewport; only the body scrolls, header/footer
+   (Cancel / Arm / Confirm) always stay visible. */
+.pf-modal-overlay {
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+.pf-modal-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
+}
+.pf-modal-card .modal-header,
+.pf-modal-card .modal-footer {
+  flex: none;
+  background-color: var(--bs-body-bg);
+}
+.pf-modal-card .modal-body {
+  overflow-y: auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+.pf-modal-card .modal-footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pf-drawer {
+  max-height: 100dvh;
+}
+
+/* Dark contrast: Bootstrap light surfaces (alert-light/table-light/bg-light)
+   stay near-white in dark mode and wash out text. Remap to theme surfaces. */
+[data-bs-theme="dark"] .alert-light,
+[data-bs-theme="dark"] .table-light,
+[data-bs-theme="dark"] .table-light > th,
+[data-bs-theme="dark"] .table-light > td,
+[data-bs-theme="dark"] .bg-light,
+[data-bs-theme="dark"] .text-bg-light {
+  background-color: var(--bs-tertiary-bg) !important;
+  color: var(--bs-body-color) !important;
+  border-color: var(--bs-border-color) !important;
+}
+[data-bs-theme="dark"] .text-muted,
+[data-bs-theme="dark"] .form-text {
+  color: #b6c2d2 !important;
+}
+[data-bs-theme="dark"] .btn-outline-secondary {
+  color: #cbd5e1;
+  border-color: #64748b;
+}
+[data-bs-theme="dark"] .btn-outline-primary {
+  color: #93c5fd;
+  border-color: #3b82f6;
+}
+[data-bs-theme="dark"] .card,
+[data-bs-theme="dark"] .modal-content {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] .badge.bg-light,
+[data-bs-theme="dark"] .badge.text-dark {
+  color: var(--bs-body-color) !important;
 }

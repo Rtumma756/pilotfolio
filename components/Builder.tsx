@@ -34,7 +34,7 @@ export default function Builder() {
     <div>
       <SectionTitle
         title="Rule builder — no code needed"
-        sub="Pick the pieces in plain language, and the engine runs your rule over the same 2-year bundled sample data. This is how strategies are built here: rules you can read, not a black box."
+        sub="Pick the pieces in plain language, and the engine runs your rule over the same 2-year bundled sample data (Oct 2024 – Oct 2026; snapshot as of Nov 25, 2026 — stale). This is how strategies are built here: rules you can read, not a black box."
       />
       <Disclaimer />
       <div className="row g-3">
@@ -90,7 +90,7 @@ export default function Builder() {
             <>
               <div className="row row-cols-2 g-2 mb-3">
                 <Stat label="2-yr total return *" value={fmtPct(result.total)} tone={result.total >= 0 ? "good" : "bad"} sub={`Year 1 ${fmtPct(result.year1Total)} · Year 2 ${fmtPct(result.year2Total)}`} />
-                <Stat label="Max drawdown *" value={fmtPct(result.maxDD)} tone="bad" sub="Peak-to-valley" />
+                <Stat label="Max drawdown *" value={fmtPct(result.maxDD)} tone="bad" sub={`Peak ${MONTH_LABELS[result.peakMonth]} → valley ${MONTH_LABELS[result.valleyMonth]} (same source as Leaderboard/Lab)`} />
                 <Stat label="Stop exits *" value={String(result.stopExits)} sub={`${stopPct}% stop per position`} />
                 <Stat label="Equity end *" value={`$${result.curve[24].toFixed(0)}`} sub="On $100 paper start" />
               </div>

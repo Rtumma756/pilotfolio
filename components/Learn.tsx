@@ -4,7 +4,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { BROKERS, LESSONS } from "../lib/data";
+import { ACCOUNT_TYPES, BROKERS, LESSONS } from "../lib/data";
 import { Carousel, Disclaimer, SectionTitle } from "./ui";
 
 // One small diagram per lesson — the picture carries the idea so the
@@ -38,7 +38,7 @@ function LessonVisual({ kind }: { kind: string }) {
           <text x="53" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#64748b">Past</text>
           <text x="53" y="44" textAnchor="middle" fontSize="10" fill="#64748b">Backtest</text>
           <rect x="104" y="10" width="86" height="44" rx="6" fill="none" stroke="#2563eb" strokeWidth="2" />
-          <text x="147" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2563eb">Now →</text>
+          <text x="147" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2563eb">Sample →</text>
           <text x="147" y="44" textAnchor="middle" fontSize="10" fill="#2563eb">Paper trading</text>
         </svg>
       );
@@ -109,6 +109,19 @@ export default function Learn() {
         Strategy Lab is broker-free and paper-only. When you want a real account, this is
         how the major brokers line up. Strategy Lab does not place orders with any of them.
       </p>
+      <div className="alert alert-info py-2 small" role="note">
+        <strong>Canada note:</strong> several brokers below are US-focused (for example IRA
+        accounts). Availability to Canadian residents, registered account types
+        (TFSA / RRSP / non-registered), FX costs and US dividend withholding differ in Canada
+        and change over time — verify Canadian eligibility, registration and fees with the
+        broker and your provincial regulator before opening anything. This guide is general
+        information, not a recommendation, and no broker is connected to this app.
+        <ul className="mb-0 mt-1">
+          {ACCOUNT_TYPES.map((a) => (
+            <li key={a.name}><strong>{a.name}:</strong> {a.note}</li>
+          ))}
+        </ul>
+      </div>
       <div className="table-responsive mb-3">
         <table className="table table-hover align-middle">
           <thead className="table-light">

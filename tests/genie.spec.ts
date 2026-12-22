@@ -196,7 +196,7 @@ test("browser-voice Talk answers the leaderboard from real backtest data", async
   // The Leaderboard shows the same figure as the Genie answer.
   await page.getByTestId("genie-end").click();
   await page.getByTestId("genie-close").click();
-  await page.getByRole("button", { name: "Leaderboard" }).first().click();
+  await page.getByRole("link", { name: "Leaderboard" }).first().click();
   await expect(page.locator("main")).toContainText("34.60%");
   expect(errors).toEqual([]);
 });
