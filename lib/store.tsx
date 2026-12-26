@@ -73,14 +73,36 @@ function load(): PaperState {
     // corrupted/tampered value cannot crash the app or invent balances.
     const num = (v: unknown, fallback: number) =>
       typeof v === "number" && Number.isFinite(v) ? v : fallback;
+    // Entry-level validation (2026-12-26): container types alone let
+    // a corrupted holding/order/trade through to NaN balances and
+    // render crashes. Keep only well-typed entries; drop the rest.
+    const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+    const holdings: Record<string, Holding> = {};
+    if (parsed.holdings && typeof parsed.holdings === "object" && !Array.isArray(parsed.holdings)) {
+      for (const [k, h] of Object.entries(parsed.holdings as Record<string, unknown>)) {
+        const v = h as Partial<Holding> | null;
+        if (v && typeof v.sym === "string" && fin(v.shares) && fin(v.avgCost)) {
+          holdings[k] = { sym: v.sym, shares: v.shares, avgCost: v.avgCost };
+        }
+      }
+    }
+    const gtt = (Array.isArray(parsed.gtt) ? parsed.gtt : []).filter(
+      (g): g is GttOrder =>
+        !!g && typeof g.id === "string" && typeof g.sym === "string" &&
+        fin(g.qty) && fin(g.trigger) && fin(g.target) && fin(g.stop) &&
+        typeof g.status === "string" && typeof g.createdAt === "string",
+    ).map((g) => ({ ...g, note: typeof g.note === "string" ? g.note : "" }));
+    const trades = (Array.isArray(parsed.trades) ? parsed.trades : []).filter(
+      (t): t is PaperTrade =>
+        !!t && typeof t.id === "string" && typeof t.sym === "string" &&
+        (t.side === "BUY" || t.side === "SELL") && fin(t.qty) && fin(t.price) &&
+        typeof t.at === "string",
+    ).map((t) => ({ ...t, reason: typeof t.reason === "string" ? t.reason : "" }));
     return {
       cash: num(parsed.cash, DEFAULT_STATE.cash),
-      holdings:
-        parsed.holdings && typeof parsed.holdings === "object" && !Array.isArray(parsed.holdings)
-          ? parsed.holdings
-          : {},
-      gtt: Array.isArray(parsed.gtt) ? parsed.gtt : [],
-      trades: Array.isArray(parsed.trades) ? parsed.trades : [],
+      holdings,
+      gtt,
+      trades,
       watchlist: Array.isArray(parsed.watchlist)
         ? parsed.watchlist.filter((s): s is string => typeof s === "string")
         : DEFAULT_STATE.watchlist,
