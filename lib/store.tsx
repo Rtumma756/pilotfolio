@@ -6,6 +6,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { lastClose } from "./data";
+import { storageKey } from "./data-env.mjs";
 
 export interface Holding {
   sym: string;
@@ -59,11 +60,33 @@ const DEFAULT_STATE: PaperState = {
 };
 
 function load(): PaperState {
+  // Isolation: production keeps the legacy KEY; Preview/Development get
+  // their own namespace; ambiguous env fails closed (null key = read and
+  // write nothing, fresh paper account in memory only).
+  const key = storageKey(KEY);
+  if (!key) return DEFAULT_STATE;
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw) as Partial<PaperState>;
-    return { ...DEFAULT_STATE, ...parsed };
+    // Stored JSON is untrusted input: only accept well-typed fields, so a
+    // corrupted/tampered value cannot crash the app or invent balances.
+    const num = (v: unknown, fallback: number) =>
+      typeof v === "number" && Number.isFinite(v) ? v : fallback;
+    return {
+      cash: num(parsed.cash, DEFAULT_STATE.cash),
+      holdings:
+        parsed.holdings && typeof parsed.holdings === "object" && !Array.isArray(parsed.holdings)
+          ? parsed.holdings
+          : {},
+      gtt: Array.isArray(parsed.gtt) ? parsed.gtt : [],
+      trades: Array.isArray(parsed.trades) ? parsed.trades : [],
+      watchlist: Array.isArray(parsed.watchlist)
+        ? parsed.watchlist.filter((s): s is string => typeof s === "string")
+        : DEFAULT_STATE.watchlist,
+      mode: parsed.mode === "shared" ? "shared" : "personal",
+      realised: num(parsed.realised, 0),
+    };
   } catch {
     return DEFAULT_STATE;
   }
@@ -98,7 +121,9 @@ export function PaperProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (hydrated) {
-      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
+      const key = storageKey(KEY);
+      if (!key) return; // ambiguous env: fail closed, persist nothing
+      try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* ignore */ }
     }
   }, [state, hydrated]);
 

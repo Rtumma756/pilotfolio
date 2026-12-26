@@ -57,11 +57,23 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  env: {
+    // Preview/production data isolation: bake Vercel's injected
+    // VERCEL_ENV into the client so storage keys are namespaced per
+    // environment (lib/data-env.mjs). Empty outside Vercel = ambiguous
+    // production build = storage fail-closed.
+    NEXT_PUBLIC_DATA_ENV: process.env.VERCEL_ENV ?? "",
+  },
   async headers() {
     return [
       {
         source: "/:path*",
         headers: SECURITY_HEADERS,
+      },
+      {
+        // Genie token/TTS responses must never be cached by a shared cache.
+        source: "/api/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
       },
     ];
   },

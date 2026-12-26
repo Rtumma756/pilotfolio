@@ -79,3 +79,22 @@ npm start
 Import this repo into Vercel (Next.js, defaults work — no env vars needed). No API
 keys, no paid APIs, no secrets. The app is fully client-side with bundled data;
 paper-account state lives in the visitor's browser (localStorage).
+
+## Preview/production data isolation (2026-12-25, Preview only)
+
+All user data lives in the browser (localStorage); there is no
+server database. Storage keys are now namespaced by Vercel's injected
+`VERCEL_ENV` (baked into the client at build time as `NEXT_PUBLIC_DATA_ENV`
+via next.config; `lib/data-env.mjs`), never from client input or hostname:
+production keeps the legacy keys unchanged (pilotfolio-paper-v1 / pilotfolio-theme — no migration, no
+copy), Preview uses `<key>:preview`, development `<key>:development`.
+A production-mode build with missing/unknown `VERCEL_ENV` fails closed:
+nothing is read or written, fresh demo data shows in memory only, and a
+banner says storage is disabled. Preview/Development builds show a
+"separate from production" banner; production UI is unchanged. Local
+`next dev`/tests count as development; a local production build must set
+`VERCEL_ENV` explicitly (e.g. `VERCEL_ENV=development npm run build`).
+Paper-only demo data, not investment advice. Residuals: older Preview deployments running pre-isolation code
+still use the legacy keys on their own origin until superseded; browser
+storage is per-origin, so this namespace is defence-in-depth, not a
+server-side boundary.

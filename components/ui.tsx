@@ -4,6 +4,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePaper } from "../lib/store";
+import { storageKey } from "../lib/data-env.mjs";
 
 export function Disclaimer({ compact = false }: { compact?: boolean }) {
   return (
@@ -378,7 +379,8 @@ export function Drawer({
 export function ThemeToggle() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   useEffect(() => {
-    const saved = window.localStorage.getItem("pilotfolio-theme");
+    const themeKey = storageKey("pilotfolio-theme");
+    const saved = themeKey ? window.localStorage.getItem(themeKey) : null;
     const initial =
       saved === "dark" || saved === "light"
         ? saved
@@ -392,7 +394,8 @@ export function ThemeToggle() {
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
     document.documentElement.setAttribute("data-bs-theme", next);
-    window.localStorage.setItem("pilotfolio-theme", next);
+    const themeKey = storageKey("pilotfolio-theme");
+    if (themeKey) { try { window.localStorage.setItem(themeKey, next); } catch { /* ignore */ } }
   };
   return (
     <button type="button" className="btn btn-sm btn-outline-secondary" onClick={toggle} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
