@@ -235,7 +235,7 @@ export const ANT_INFO = {
   name: "Anthropic",
   ipoDate: "Nov 19, 2026",
   dayOneClose: 97.17,
-  note: "ANT listed Nov 19, 2026 — only a few trading days of history exist in this dataset. There is not enough history for a 2-year backtest, so ANT is shown separately and never stretched into the 2-year figures.",
+  note: "ANT listed Nov 19, 2026 — only a few trading days of history exist in this Nov 25, 2026 snapshot. There is not enough history for a 2-year backtest, so ANT is shown separately and never stretched into the 2-year figures.",
   unlocks: [
     { date: "Dec 15, 2026", shares: "303M shares unlock" },
     { date: "Jan 5, 2027", shares: "303M shares unlock" },

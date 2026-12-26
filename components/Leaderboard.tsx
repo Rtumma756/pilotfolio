@@ -240,8 +240,9 @@ export default function Leaderboard({ onOpen, onSignals }: { onOpen: (view: stri
         </summary>
         <div className="card-body pt-0">
           <p className="mb-0 small">
-            Lock-up unlocks to watch: Dec 15, 2026 (303M shares), Jan 5, 2027 (303M), Jan 19,
-            2027 (353M). The 4th tranche date differs by source (Feb 2 vs Feb 26, 2027) —
+            Lock-up unlocks: Dec 15, 2026 (303M shares — that date has passed),
+            then Jan 5, 2027 (303M) and Jan 19, 2027 (353M) still to watch. The
+            4th tranche date differs by source (Feb 2 vs Feb 26, 2027) —
             re-check the prospectus before relying on it.
           </p>
         </div>
