@@ -86,6 +86,7 @@ check("Permissions-Policy mic self-only (Genie Talk), never wildcard", config.in
 check("Permissions-Policy denies camera + geolocation", config.includes("camera=()") && config.includes("geolocation=()"));
 check("X-Frame-Options DENY", config.includes('"DENY"'));
 check("X-Content-Type-Options nosniff", config.includes('"nosniff"'));
+check("HSTS 2yr + preload", config.includes("max-age=63072000; includeSubDomains; preload"));
 
 // --- Beta / paper-only / not-advice labels ----------------------------------
 const layout = read("app/layout.tsx");
