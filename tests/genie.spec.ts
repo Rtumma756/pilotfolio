@@ -356,8 +356,14 @@ test("browser-voice Talk answers Growth Momentum with the honest stop caveat", a
 
 test("browser-voice Talk answers GTT state from the paper account", async ({ page }) => {
   const errors = collectErrors(page);
+  // Seed the namespaced keys (lib/data-env.mjs): local test builds are
+  // "development", Vercel Preview is "preview" — the legacy
+  // "pilotfolio-paper-v1" key is production-only since the Dec 25
+  // isolation round, so seeding it alone left this test reading the
+  // default account. Deliberately NOT seeding the legacy key: if the
+  // app regresses to reading it outside production, this test fails.
   await page.addInitScript(`
-    localStorage.setItem("pilotfolio-paper-v1", JSON.stringify({
+    const seeded = JSON.stringify({
       cash: 98500,
       holdings: { NVDA: { sym: "NVDA", shares: 10, avgCost: 150 } },
       gtt: [{ id: "g1", sym: "NVDA", qty: 5, trigger: 190, target: 247, stop: 167.2, status: "armed", createdAt: "2026-11-29T00:00:00.000Z", note: "Manual GTT" }],
@@ -365,7 +371,9 @@ test("browser-voice Talk answers GTT state from the paper account", async ({ pag
       watchlist: ["NVDA", "MSFT"],
       mode: "personal",
       realised: 0,
-    }));
+    });
+    localStorage.setItem("pilotfolio-paper-v1:development", seeded);
+    localStorage.setItem("pilotfolio-paper-v1:preview", seeded);
   `);
   await page.addInitScript(recognitionStubInit("What GTT orders do I have?"));
   await stubTokenNotConfigured(page);
