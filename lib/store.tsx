@@ -7,34 +7,10 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { lastClose } from "./data";
 import { storageKey } from "./data-env.mjs";
+import { applyGttTriggers } from "./gtt";
+import type { GttOrder, Holding, PaperTrade } from "./gtt";
 
-export interface Holding {
-  sym: string;
-  shares: number;
-  avgCost: number;
-}
-
-export interface GttOrder {
-  id: string;
-  sym: string;
-  qty: number;
-  trigger: number;
-  target: number;
-  stop: number;
-  status: "armed" | "filled" | "target-hit" | "stop-hit" | "cancelled";
-  createdAt: string;
-  note: string;
-}
-
-export interface PaperTrade {
-  id: string;
-  sym: string;
-  side: "BUY" | "SELL";
-  qty: number;
-  price: number;
-  at: string;
-  reason: string;
-}
+export type { GttOrder, Holding, PaperTrade };
 
 export interface PaperState {
   cash: number;
@@ -251,66 +227,20 @@ export function PaperProvider({ children }: { children: React.ReactNode }) {
   };
 
   const checkTriggers = (): string[] => {
-    const messages: string[] = [];
-    setState((s) => {
-      const gtt = [...s.gtt];
-      let cash = s.cash;
-      const holdings = { ...s.holdings };
-      const trades = [...s.trades];
-      let realised = s.realised;
-      for (const g of gtt) {
-        const px = lastClose(g.sym);
-        if (g.status === "armed") {
-          if (px >= g.trigger) {
-            const cost = px * g.qty;
-            if (cost <= cash) {
-              cash -= cost;
-              const prev = holdings[g.sym];
-              holdings[g.sym] = prev
-                ? { sym: g.sym, shares: prev.shares + g.qty, avgCost: (prev.shares * prev.avgCost + cost) / (prev.shares + g.qty) }
-                : { sym: g.sym, shares: g.qty, avgCost: px };
-              g.status = "filled";
-              trades.unshift({ id: `t${Date.now()}-${g.id}`, sym: g.sym, side: "BUY", qty: g.qty, price: px, at: new Date().toISOString(), reason: `GTT trigger hit at $${g.trigger.toFixed(2)}` });
-              messages.push(`GTT filled: bought ${g.qty} ${g.sym} @ $${px.toFixed(2)} (paper). Target $${g.target.toFixed(2)} / stop $${g.stop.toFixed(2)} now armed.`);
-            } else {
-              messages.push(`GTT for ${g.sym} hit its trigger but there is not enough paper cash to fill it.`);
-            }
-          }
-        } else if (g.status === "filled") {
-          if (px >= g.target) {
-            const held = holdings[g.sym];
-            const qty = Math.min(g.qty, held ? held.shares : 0);
-            if (qty > 0 && held) {
-              const proceeds = px * qty;
-              cash += proceeds;
-              realised += (px - held.avgCost) * qty;
-              const rem = held.shares - qty;
-              if (rem <= 0) delete holdings[g.sym];
-              else holdings[g.sym] = { ...held, shares: rem };
-              trades.unshift({ id: `t${Date.now()}-${g.id}t`, sym: g.sym, side: "SELL", qty, price: px, at: new Date().toISOString(), reason: "GTT target hit" });
-            }
-            g.status = "target-hit";
-            messages.push(`GTT target hit: sold ${g.qty} ${g.sym} @ $${px.toFixed(2)} (paper).`);
-          } else if (px <= g.stop) {
-            const held = holdings[g.sym];
-            const qty = Math.min(g.qty, held ? held.shares : 0);
-            if (qty > 0 && held) {
-              const proceeds = px * qty;
-              cash += proceeds;
-              realised += (px - held.avgCost) * qty;
-              const rem = held.shares - qty;
-              if (rem <= 0) delete holdings[g.sym];
-              else holdings[g.sym] = { ...held, shares: rem };
-              trades.unshift({ id: `t${Date.now()}-${g.id}s`, sym: g.sym, side: "SELL", qty, price: px, at: new Date().toISOString(), reason: "GTT stop hit (12% stop)" });
-            }
-            g.status = "stop-hit";
-            messages.push(`GTT stop hit: sold ${g.qty} ${g.sym} @ $${px.toFixed(2)} (paper). The 12% stop did its job on this trade.`);
-          }
-        }
-      }
-      return { ...s, gtt, cash, holdings, trades, realised };
-    });
-    return messages.length ? messages : ["No GTT triggers hit at the bundled sample closes (Oct 2026; snapshot Nov 25, 2026 — stale)."];
+    // Pure state machine in lib/gtt.ts; compute from the current state
+    // so the returned messages always match the state that is saved
+    // (the old version filled `messages` inside the setState updater,
+    // which only ran synchronously via React's eager-state path).
+    const result = applyGttTriggers(state, lastClose);
+    setState((s) => ({
+      ...s,
+      cash: result.cash,
+      holdings: result.holdings,
+      gtt: result.gtt,
+      trades: result.trades,
+      realised: result.realised,
+    }));
+    return result.messages.length ? result.messages : ["No GTT triggers hit at the bundled sample closes (Oct 2026; snapshot Nov 25, 2026 — stale)."];
   };
 
   const toggleWatch = (sym: string) => {
