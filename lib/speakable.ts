@@ -66,7 +66,12 @@ export function numberToWords(value: number): string {
   const sign = value < 0 ? "minus " : "";
   const abs = Math.abs(value);
   const intPart = Math.floor(abs);
-  const frac = String(abs).split(".")[1] ?? "";
+  // String(0.0000001) is "1e-7" (no "."), so expand exponential form
+  // before reading the fractional digits or they are silently dropped.
+  const absStr = String(abs).includes("e")
+    ? abs.toFixed(20).replace(/0+$/, "").replace(/\.$/, "")
+    : String(abs);
+  const frac = absStr.split(".")[1] ?? "";
   const digits = frac
     .split("")
     .map((d) => under100(Number(d)))
@@ -92,14 +97,28 @@ export function toSpeakableChunks(text: string): string[] {
   s = s.replace(/\bP\/E\b/g, " P E ");
   s = s.replace(/\bD\/E\b/g, " D E ");
   // Ranges: "$1,153–$1,228" -> "$1,153 to $1,228"; other dashes -> comma.
-  s = s.replace(/(\d)\s*[–—]\s*(\d)/g, "$1 to $2");
+  // An unspaced hyphen between digits is a range, never subtraction
+  // (it used to be spoken as "minus"). ISO dates are not ranges.
+  s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$1, $2, $3");
+  s = s.replace(/(\d)\s*[–—]\s*(\$?\d)/g, "$1 to $2");
+  s = s.replace(/(\d)-(\$?\d)/g, "$1 to $2");
   s = s.replace(/[–—]/g, ", ");
+  // Ratios: "2.5:1" -> "two point five to one" (colon used to survive).
+  // (Decimal-first or ":1" only, so a clock time like 9:15 is untouched.)
+  s = s.replace(/(\d+\.\d+)\s*:\s*(\d+(?:\.\d+)?)/g, "$1 to $2");
+  s = s.replace(/(\d+)\s*:\s*1\b/g, "$1 to 1");
   // Spell tickers and acronyms letter by letter ("NVDA" -> "N V D A").
   s = s.replace(/\b[A-Z]{2,}\b/g, (tok) => (SPELL_EXCEPTIONS.has(tok) ? tok : tok.split("").join(" ")));
-  // Currency: "$1,383" -> words + "dollars".
-  s = s.replace(/\$\s*([\d,]+(?:\.\d+)?)/g, (_m, num: string) => {
+  // Currency ranges first: "$172 to 179" -> both legs in dollars, said once.
+  s = s.replace(/\$\s*([\d,]+(?:\.\d+)?)\s+to\s+\$?\s*([\d,]+(?:\.\d+)?)/g,
+    (_m, a: string, b: string) =>
+      ` ${numberToWords(parseFloat(a.replace(/,/g, "")))} to ${numberToWords(parseFloat(b.replace(/,/g, "")))} dollars `);
+  // Currency: "$1,383" -> words + "dollars"; "-$242" / "$-5" keep the sign
+  // (the minus used to be dropped, leaving a stray hyphen to be read out).
+  s = s.replace(/(-?)\$\s*(-?)([\d,]+(?:\.\d+)?)/g, (_m, signA: string, signB: string, num: string) => {
     const v = parseFloat(num.replace(/,/g, ""));
-    return ` ${numberToWords(v)} dollars `;
+    const neg = signA === "-" || signB === "-";
+    return ` ${neg ? "minus " : ""}${numberToWords(v)} dollars `;
   });
   // Percents: "78%" -> words + "percent".
   s = s.replace(/(-?[\d,]+(?:\.\d+)?)%/g, (_m, num: string) => {
