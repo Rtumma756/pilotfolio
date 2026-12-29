@@ -90,6 +90,18 @@ export function toSpeakableChunks(text: string): string[] {
   let s = text;
   s = s.replace(/https?:\/\/\S+/g, " ");
   s = s.replace(/[*#`_~|]/g, " ");
+  // Markdown horizontal rule: a line of hyphens only, never a minus.
+  s = s.replace(/^\s*-{2,}\s*$/gm, " ");
+  // Phone numbers (3-3-4, optional +1 / area-code brackets) read digit
+  // by digit: as ranges they came out "four hundred and sixteen to
+  // five hundred and fifty five to one hundred and thirty four" and
+  // the leading zero was lost. Before brackets are dropped below.
+  const digits = (g: string) => g.split("").map((d) => EN_ONES[Number(d)]).join(" ");
+  s = s.replace(
+    /(?<![\d$])(\+?1(?:\s*-\s*|\s+))?\(?(\d{3})\)?(?:\s*-\s*|\s+)(\d{3})(?:\s*-\s*|\s+)(\d{4})(?!\d)/g,
+    (_m, cc: string | undefined, a: string, b: string, c: string) =>
+      ` ${cc ? "one, " : ""}${digits(a)}, ${digits(b)}, ${digits(c)} `,
+  );
   // Keep parenthetical words, drop the brackets.
   s = s.replace(/\(([^)]*)\)/g, " $1 ");
   // R:R, P/E, D/E
@@ -97,12 +109,31 @@ export function toSpeakableChunks(text: string): string[] {
   s = s.replace(/\bP\/E\b/g, " P E ");
   s = s.replace(/\bD\/E\b/g, " D E ");
   // Ranges: "$1,153–$1,228" -> "$1,153 to $1,228"; other dashes -> comma.
-  // An unspaced hyphen between digits is a range, never subtraction
-  // (it used to be spoken as "minus"). ISO dates are not ranges.
+  // A hyphen between digits is a range, never subtraction (it used to
+  // be spoken as "minus"), spaced or not: "10 - 12" and
+  // "$1,153 - $1,228" used to leave a stray hyphen to be read out.
+  // ISO dates are not ranges, and neither are chained groups
+  // ("10-12-14", "123-45-6789"): those pause between groups instead
+  // of reading as a range plus a minus. Chained runs first, while
+  // all of its hyphens are still present.
   s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$1, $2, $3");
-  s = s.replace(/(\d)\s*[–—]\s*(\$?\d)/g, "$1 to $2");
-  s = s.replace(/(\d)-(\$?\d)/g, "$1 to $2");
+  // Separators are unspaced-before or spaced-both-sides, never
+  // spaced-before-only: "10 -12" is a following negative (as in
+  // "-$242.88 (-0.24%)"), not a range leg, and its sign must survive.
+  s = s.replace(
+    /\b\d[\d,]*(?:\.\d+)?%?(?:(?:-\s*|\s+-\s+)\$?\d[\d,]*(?:\.\d+)?%?){2,}\b/g,
+    (m) => m.split(/\s*-\s*/).join(", "),
+  );
+  // The second leg may carry its own sign: "-10 - -5%" is a range
+  // between two negatives, not a stray hyphen plus a minus.
+  s = s.replace(/(\d%?)\s*[–—]\s*(-?\$?-?\d)/g, "$1 to $2");
+  s = s.replace(/(\d%?)-\s*(-?\$?-?\d)/g, "$1 to $2");
+  s = s.replace(/(\d%?)\s+-\s+(-?\$?-?\d)/g, "$1 to $2");
   s = s.replace(/[–—]/g, ", ");
+  // A spaced hyphen that is not between digits is a dash, so pause
+  // there ("A - B" -> "A, B") instead of leaving it to be read out.
+  // Unspaced word hyphens ("state-of-the-art") read fine as they are.
+  s = s.replace(/\s+-\s+/g, ", ");
   // Ratios: "2.5:1" -> "two point five to one" (colon used to survive).
   // (Decimal-first or ":1" only, so a clock time like 9:15 is untouched.)
   s = s.replace(/(\d+\.\d+)\s*:\s*(\d+(?:\.\d+)?)/g, "$1 to $2");
@@ -110,18 +141,18 @@ export function toSpeakableChunks(text: string): string[] {
   // Spell tickers and acronyms letter by letter ("NVDA" -> "N V D A").
   s = s.replace(/\b[A-Z]{2,}\b/g, (tok) => (SPELL_EXCEPTIONS.has(tok) ? tok : tok.split("").join(" ")));
   // Currency ranges first: "$172 to 179" -> both legs in dollars, said once.
-  s = s.replace(/\$\s*([\d,]+(?:\.\d+)?)\s+to\s+\$?\s*([\d,]+(?:\.\d+)?)/g,
+  s = s.replace(/\$\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)\s+to\s+\$?\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)/g,
     (_m, a: string, b: string) =>
       ` ${numberToWords(parseFloat(a.replace(/,/g, "")))} to ${numberToWords(parseFloat(b.replace(/,/g, "")))} dollars `);
   // Currency: "$1,383" -> words + "dollars"; "-$242" / "$-5" keep the sign
   // (the minus used to be dropped, leaving a stray hyphen to be read out).
-  s = s.replace(/(-?)\$\s*(-?)([\d,]+(?:\.\d+)?)/g, (_m, signA: string, signB: string, num: string) => {
+  s = s.replace(/(-?)\$\s*(-?)(\d(?:[\d,]*\d)?(?:\.\d+)?)/g, (_m, signA: string, signB: string, num: string) => {
     const v = parseFloat(num.replace(/,/g, ""));
     const neg = signA === "-" || signB === "-";
     return ` ${neg ? "minus " : ""}${numberToWords(v)} dollars `;
   });
   // Percents: "78%" -> words + "percent".
-  s = s.replace(/(-?[\d,]+(?:\.\d+)?)%/g, (_m, num: string) => {
+  s = s.replace(/(-?\d(?:[\d,]*\d)?(?:\.\d+)?)%/g, (_m, num: string) => {
     const v = parseFloat(num.replace(/,/g, ""));
     return ` ${numberToWords(v)} percent `;
   });
@@ -131,12 +162,15 @@ export function toSpeakableChunks(text: string): string[] {
     return ` ${numberToWords(v)} out of one hundred `;
   });
   // Remaining numbers -> words.
-  s = s.replace(/-?\d[\d,]*(\.\d+)?/g, (tok) => {
+  // (Token ends in a digit so a following pause comma survives.)
+  s = s.replace(/-?\d(?:[\d,]*\d)?(\.\d+)?/g, (tok) => {
     const v = parseFloat(tok.replace(/,/g, ""));
     return ` ${numberToWords(v)} `;
   });
   // Drop leftover symbols that read badly out loud.
   s = s.replace(/[$%+<>=/\\]/g, " ");
+  // Number words are space-wrapped above; reattach pause commas.
+  s = s.replace(/\s+,/g, ",");
   s = s.replace(/\s+/g, " ").trim();
   if (!s) return [];
   // Split into sentences, then split over-long ones at commas.

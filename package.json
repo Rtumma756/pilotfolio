@@ -12,7 +12,8 @@
     "audit:check": "node scripts/audit-check.mjs",
     "test:isolation": "node --test tests/isolation.test.mjs",
     "test:stop-refill": "node --test tests/stop-refill-20261228.test.mjs",
-    "test:speakable": "node --test tests/speakable-20261229.test.mjs"
+    "test:speakable": "node --test tests/speakable-20261229.test.mjs",
+    "test:speakable2": "node --test tests/speakable2-20261229.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
