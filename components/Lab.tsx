@@ -167,8 +167,10 @@ export default function Lab({ focusId }: { focusId?: string }) {
               <p className="small mb-2">
                 In the Nov 27, 2026 verification run of the original build, this same strategy
                 showed −23.19% total return and a −26.87% max drawdown with 4 stop exits. This
-                rebuild&apos;s bundled-data run reproduces that closely ({fmtPct(bt.total)} /{" "}
-                {fmtPct(bt.maxDD)} / {bt.stopExits} exits) — the lesson is identical: a per-trade
+                rebuild&apos;s bundled-data run now shows ({fmtPct(bt.total)} /{" "}
+                {fmtPct(bt.maxDD)} / {bt.stopExits} exits) after a Dec 28, 2026 fix stopped a
+                stopped-out name being refilled in the same month (which had counted that
+                month&apos;s return twice) — the lesson is identical: a per-trade
                 stop is not a portfolio loss limit.
               </p>
             </>

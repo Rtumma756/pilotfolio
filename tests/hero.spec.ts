@@ -73,11 +73,11 @@ test("landing proof figures agree with the app's own numbers", async ({ page }) 
   await page.goto("/app");
   await page.getByRole("link", { name: "Leaderboard" }).first().click();
   const main = page.locator("main");
-  await expect(main).toContainText("Tactical Rotation");
-  await expect(main).toContainText("-30.50%");
+  await expect(main).toContainText("Growth Momentum");
+  await expect(main).toContainText("-27.84%");
   // The same worst-drawdown figure must appear on the landing page.
   await page.goto("/");
-  await expect(page.locator("body")).toContainText("-30.50%");
+  await expect(page.locator("body")).toContainText("-27.84%");
   expect(errors).toEqual([]);
 });
 

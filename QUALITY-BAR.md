@@ -112,6 +112,14 @@ that the landing page's worst-drawdown figure matches the leaderboard.
    4 stop exits. Rebuild (Nov 28) reproduces it closely: −23.56% /
    −27.03%, 4 stop exits. The Stress view explains the whipsaw cost
    in plain language.
+   Correction Dec 28, 2026 (Preview): a stopped-out name still in that
+   month's picks was refilled at the prior close, counting the month's
+   return twice (10 of 18 default stop exits). Fixed — stopped weight
+   stays in cash that month. Corrected figures: Growth Momentum
+   −20.85% / −27.84%, 3 stop exits; worst drawdown across the six is
+   now Growth Momentum −27.84% (was Tactical Rotation −30.50%);
+   AI Infrastructure Leaders +40.74% (was +34.60%). Pinned tests and
+   Lab/Builder copy updated to the corrected derived figures.
 5. **Shared-engine swap changed no number.** Dec 2, 2026: the seeded
    price generator moved to `@shared/investing` v0.1.0; verified the
    swap left all six backtests, closes, signals and per-stock figures

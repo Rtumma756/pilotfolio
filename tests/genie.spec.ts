@@ -331,13 +331,13 @@ test("browser-voice Talk answers the leaderboard from real backtest data", async
   // The rule-based reply lands in the in-memory transcript.
   const messages = page.getByTestId("genie-messages");
   await expect(messages).toContainText("AI Infrastructure Leaders", { timeout: 20_000 });
-  await expect(messages).toContainText("+34.6%");
+  await expect(messages).toContainText("+40.7%");
   await expect(messages).toContainText("Signals only — not investment advice");
   // The Leaderboard shows the same figure as the Genie answer.
   await page.getByTestId("genie-end").click();
   await page.getByTestId("genie-close").click();
   await page.getByRole("link", { name: "Leaderboard" }).first().click();
-  await expect(page.locator("main")).toContainText("34.60%");
+  await expect(page.locator("main")).toContainText("40.74%");
   expect(errors).toEqual([]);
 });
 
@@ -348,8 +348,8 @@ test("browser-voice Talk answers Growth Momentum with the honest stop caveat", a
   await openGenie(page);
   const messages = page.getByTestId("genie-messages");
   await expect(messages).toContainText("Growth Momentum", { timeout: 20_000 });
-  await expect(messages).toContainText("-23.6%");
-  await expect(messages).toContainText("-27.0%");
+  await expect(messages).toContainText("-20.8%");
+  await expect(messages).toContainText("-27.8%");
   await expect(messages).toContainText("caps each trade, NOT the portfolio");
   expect(errors).toEqual([]);
 });

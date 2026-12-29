@@ -30,7 +30,7 @@ export default function Builder() {
   // only, test those settings untouched on year 2. The universe you
   // picked is held fixed (it is not tuned). Defaults/reset are exactly
   // Growth Momentum's rule (all 12, top 3, 6-mo, 12% stop), so the
-  // default figures match Leaderboard/Lab (-23.56% / -27.03%).
+  // default figures match Leaderboard/Lab (-20.85% / -27.84%, after the Dec 28 stop-refill fix).
   const wf = useMemo(() => (universe.length === 0 ? null : walkForward(rule)), [rule, universe.length]);
 
   // Progress indicator while the rule re-runs after each change.

@@ -10,7 +10,7 @@
  *    not-advice disclaimers (rules 1–2);
  *  - all seven views reachable from the nav;
  *  - leaderboard: all six strategies, drawdown / volatility / costs,
- *    Tactical Rotation worst drawdown −30.50% (proven-good 1–2);
+ *    Growth Momentum worst drawdown −27.84% (proven-good 1–2; Dec 28 stop-refill fix);
  *  - Signals (sample) honesty box: per-trade stop wording AND the
  *    worst-drawdown figure from worstDrawdown() (rule 3,
  *    proven-good 3 — the Dec 2 UAT partial fail must never recur);
@@ -102,9 +102,9 @@ test("leaderboard shows all six strategies with drawdown, volatility, costs", as
   await expect(main).toContainText("Max drawdown");
   await expect(main).toContainText("Volatility (ann.)");
   await expect(main).toContainText("Est. costs");
-  // Worst drawdown across the six backtests (UAT Dec 2: Tactical Rotation).
+  // Worst drawdown across the six backtests (Dec 28 stop-refill fix: Growth Momentum).
   await expect(main).toContainText("Tactical Rotation");
-  await expect(main).toContainText("-30.50%");
+  await expect(main).toContainText("-27.84%");
   await expect(main).toContainText("hypothetical");
   expect(errors).toEqual([]);
 });
@@ -119,7 +119,7 @@ test("signals honesty box shows the worst-drawdown figure, not just the line", a
   // The Dec 2 UAT partial fail was exactly this: the line with NO
   // figure. The figure must be present and must match the leaderboard.
   await expect(main).toContainText("peak-to-valley");
-  await expect(main).toContainText("-30.50%");
+  await expect(main).toContainText("-27.84%");
   await expect(main).toContainText("times");
   // All six strategies have sample signals.
   for (const name of STRATEGIES) {
@@ -256,7 +256,7 @@ test("benchmark: bar-chart values never collide with category labels at 390px", 
   const main = page.locator("main");
   // Walk-forward bars: negative year-2 values sit clear of their labels.
   await expect(main).toContainText("Year 2 (baseline rule)");
-  await expect(main).toContainText("-26.0%");
+  await expect(main).toContainText("-23.4%");
   // Time Machine bars: same check on the predicted-vs-actual chart.
   await expect(main).toContainText("Predicted vs actual");
   expect(await svgTextProblems(page)).toEqual([]);
@@ -334,15 +334,15 @@ test("re-UAT2: Builder walk-forward check + defaults/reset match Growth Momentum
   await goView(page, "Rule builder");
   const main = page.locator("main");
   // Defaults are exactly Growth Momentum's rule: same figures as Leaderboard/Lab.
-  await expect(main).toContainText("-23.56%");
-  await expect(main).toContainText("-27.03%");
+  await expect(main).toContainText("-20.85%");
+  await expect(main).toContainText("-27.84%");
   await expect(main).toContainText("Walk-forward check — tune year 1, test untouched year 2");
   await expect(main).toContainText("Year 2 (your rule)");
   // Change the universe, then Reset restores the Growth Momentum figures.
   await page.getByRole("button", { name: "NVDA", exact: true }).click();
   await page.getByRole("button", { name: "Reset to Growth Momentum" }).click();
-  await expect(main).toContainText("-23.56%");
-  await expect(main).toContainText("-27.03%");
+  await expect(main).toContainText("-20.85%");
+  await expect(main).toContainText("-27.84%");
   expect(errors).toEqual([]);
 });
 

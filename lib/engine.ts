@@ -3,7 +3,8 @@
 // Monthly engine: Oct 2024 start close + 24 monthly closes to Oct 2026. All results are
 // hypothetical: they replay a fixed rule on bundled sample closes.
 // ---------------------------------------------------------------------------
-import { getCloses, lastClose, N_MONTHS, STRATEGIES, Strategy, STRATEGY_MAP, StrategyRule, TICKER_MAP } from "./data";
+import { getCloses, lastClose, N_MONTHS, STRATEGIES, STRATEGY_MAP, TICKER_MAP } from "./data";
+import type { Strategy, StrategyRule } from "./data";
 
 export interface StopEvent {
   sym: string;
@@ -101,6 +102,7 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
     const picks = ranked.slice(0, topN).map((x) => x.s);
     holdingsByMonth.push(picks);
     const newPos: Record<string, { entry: number; weight: number }> = {};
+    const stoppedThisMonth = new Set<string>();
     let monthRet = 0;
     let activeW = 0;
     for (const s of Object.keys(positions)) {
@@ -116,6 +118,7 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
           sym: s, month: m, monthLabel: MONTH_LABELS[m],
           entry, exit: pxEnd, lossPct: pxEnd / entry - 1,
         });
+        stoppedThisMonth.add(s);
       } else if (picks.includes(s)) {
         monthRet += w * (pxEnd / pxStart - 1);
         newPos[s] = { entry, weight: w };
@@ -128,7 +131,12 @@ export function backtest(rule: StrategyRule, months = N_MONTHS): BacktestResult 
         estCost += w * equityStart * COST_SLIPPAGE_PCT;
       }
     }
-    const slots = picks.filter((s) => !newPos[s]);
+    // A stop exit happens at this month's close, so the stopped symbol
+    // cannot be refilled this month: refilling would re-enter at the
+    // prior close and count this month's return a second time. Its
+    // weight stays in cash until next month's picks (entry then is the
+    // exit close, as it should be).
+    const slots = picks.filter((s) => !newPos[s] && !stoppedThisMonth.has(s));
     const w = slots.length ? (1 - activeW) / slots.length : 0;
     for (const s of slots) {
       const pxEnd = closes[s][m];
