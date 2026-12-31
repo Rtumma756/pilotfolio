@@ -7,7 +7,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { lastClose } from "./data";
 import { storageKey } from "./data-env.mjs";
-import { applyGttTriggers } from "./gtt";
+import { prepareGttCheck } from "./gtt";
 import type { GttOrder, Holding, PaperTrade } from "./gtt";
 
 export type { GttOrder, Holding, PaperTrade };
@@ -227,20 +227,20 @@ export function PaperProvider({ children }: { children: React.ReactNode }) {
   };
 
   const checkTriggers = (): string[] => {
-    // Pure state machine in lib/gtt.ts; compute from the current state
-    // so the returned messages always match the state that is saved
-    // (the old version filled `messages` inside the setState updater,
-    // which only ran synchronously via React's eager-state path).
-    const result = applyGttTriggers(state, lastClose);
-    setState((s) => ({
-      ...s,
-      cash: result.cash,
-      holdings: result.holdings,
-      gtt: result.gtt,
-      trades: result.trades,
-      realised: result.realised,
-    }));
-    return result.messages.length ? result.messages : ["No GTT triggers hit at the bundled sample closes (Oct 2026; snapshot Nov 25, 2026 — stale)."];
+    // Pure state machine in lib/gtt.ts. Messages are computed
+    // synchronously from the current render state (filling them
+    // inside the setState updater would rely on React's eager-state
+    // path), and the prepared transition is applied inside the
+    // updater only if the state is still that exact object — so a
+    // stale/double call can never clobber an intervening money
+    // update. On the reachable click path state is unchanged, so
+    // behaviour is identical to applying the result directly.
+    const check = prepareGttCheck(state, lastClose);
+    setState((s) => {
+      const r = check.apply(s);
+      return r === s ? s : { ...s, cash: r.cash, holdings: r.holdings, gtt: r.gtt, trades: r.trades, realised: r.realised };
+    });
+    return check.messages.length ? check.messages : ["No GTT triggers hit at the bundled sample closes (Oct 2026; snapshot Nov 25, 2026 — stale)."];
   };
 
   const toggleWatch = (sym: string) => {

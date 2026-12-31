@@ -7,6 +7,7 @@ import React, { useMemo, useState } from "react";
 import { ACCOUNT_TYPES, MONTH_LABELS, TICKERS, fmtMoney, fmtPct, fmtPrice, lastClose } from "../lib/data";
 import { backtest } from "../lib/engine";
 import { usePaper } from "../lib/store";
+import { paperResultToastKind } from "../lib/gtt";
 import { Disclaimer, Modal, ModeNote, SectionTitle, Stat, useToast } from "./ui";
 import { EquityChart } from "./charts";
 import { STRATEGIES } from "../lib/data";
@@ -33,8 +34,9 @@ export default function Paper() {
   const replayValue = replay.curve[replayMonth];
 
   const toastResult = (msg: string) => {
-    const ok = /^(Bought|Sold|Basket|GTT)/.test(msg);
-    toast(msg, ok ? "success" : "danger");
+    // paperResultToastKind keeps the old success/danger split, except
+    // a nothing-sold GTT exit is "info" — never green success.
+    toast(msg, paperResultToastKind(msg));
   };
 
   // Trade ticket preview

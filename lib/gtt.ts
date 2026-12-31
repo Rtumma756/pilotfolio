@@ -135,3 +135,46 @@ export function applyGttTriggers(
   });
   return { cash, holdings, gtt, trades, realised, messages };
 }
+
+export interface GttCheckTransition {
+  messages: string[];
+  /** Apply inside the setState updater: returns the prepared result
+   *  only if `current` is still the exact basis object the check was
+   *  prepared from; otherwise returns `current` untouched. */
+  apply: (current: GttAccountSlice) => GttAccountSlice;
+}
+
+/**
+ * Prepare one trigger check against `basis` (the render state).
+ * Messages are computed synchronously so the toast always matches
+ * the prepared transition. The transition itself is applied inside
+ * the setState updater and is a no-op if any other update landed
+ * first (current !== basis) — a stale check can never clobber an
+ * intervening buy/sell/cancel, and a same-tick double call cannot
+ * fill-then-sell. In the reachable UI path (discrete click, React
+ * flushes and re-renders between clicks) current === basis always,
+ * so state and messages are identical to applying directly.
+ */
+export function prepareGttCheck(
+  basis: GttAccountSlice,
+  priceOf: (sym: string) => number,
+  nowMs: number = Date.now(),
+): GttCheckTransition {
+  const result = applyGttTriggers(basis, priceOf, nowMs);
+  return {
+    messages: result.messages,
+    apply: (current) => (current === basis ? result : current),
+  };
+}
+
+/**
+ * Toast kind for a paper-action result message. Preserves the
+ * long-standing Paper.tsx classification (Bought/Sold/Basket/GTT =
+ * success, anything else = danger) except that a nothing-sold GTT
+ * exit — no shares held, order closed, no money moved — is "info",
+ * never green success.
+ */
+export function paperResultToastKind(msg: string): "success" | "info" | "danger" {
+  if (/nothing sold/i.test(msg)) return "info";
+  return /^(Bought|Sold|Basket|GTT)/.test(msg) ? "success" : "danger";
+}

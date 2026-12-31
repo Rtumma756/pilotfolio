@@ -14,7 +14,8 @@
     "test:stop-refill": "node --test tests/stop-refill-20261228.test.mjs",
     "test:speakable": "node --test tests/speakable-20261229.test.mjs",
     "test:speakable2": "node --test tests/speakable2-20261229.test.mjs",
-    "test:gtt": "node --test tests/gtt-phantom-20261229.test.mjs"
+    "test:gtt": "node --test tests/gtt-phantom-20261229.test.mjs",
+    "test:gtt-atomic": "node --test tests/gtt-atomic-20261230.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
